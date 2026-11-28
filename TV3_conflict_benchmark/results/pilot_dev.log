@@ -1,0 +1,30 @@
+95 instance x 3 solver x 1 seed = 285 run; đã có 0, sẽ chạy 285 (workers=3, mode=throughput)
+  10/285  {'success': 10}
+  20/285  {'success': 12, 'timeout': 8}
+  30/285  {'success': 21, 'timeout': 9}
+  40/285  {'success': 22, 'timeout': 18}
+  50/285  {'success': 32, 'timeout': 18}
+  60/285  {'success': 33, 'timeout': 27}
+  70/285  {'success': 41, 'timeout': 29}
+  80/285  {'success': 46, 'timeout': 34}
+  90/285  {'success': 52, 'timeout': 38}
+  100/285  {'success': 55, 'timeout': 45}
+  110/285  {'success': 61, 'timeout': 49}
+  120/285  {'success': 62, 'timeout': 58}
+  130/285  {'success': 66, 'timeout': 64}
+  140/285  {'success': 67, 'timeout': 73}
+  150/285  {'success': 71, 'timeout': 79}
+  160/285  {'success': 74, 'timeout': 86}
+  170/285  {'success': 77, 'timeout': 93}
+  180/285  {'success': 80, 'timeout': 100}
+  190/285  {'success': 80, 'timeout': 110}
+  200/285  {'success': 86, 'timeout': 114}
+  210/285  {'success': 87, 'timeout': 123}
+  220/285  {'success': 95, 'timeout': 125}
+  230/285  {'success': 99, 'timeout': 131}
+  240/285  {'success': 106, 'timeout': 134}
+  250/285  {'success': 109, 'timeout': 141}
+  260/285  {'success': 116, 'timeout': 144}
+  270/285  {'success': 122, 'timeout': 148}
+  280/285  {'success': 129, 'timeout': 151}
+  285/285  {'success': 129, 'timeout': 156}

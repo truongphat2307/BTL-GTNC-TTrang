@@ -1,0 +1,7 @@
+[
+  {"name": "cbs",       "solver": "cbs"},
+  {"name": "ecbs-1.01", "solver": "ecbs", "w": 1.01},
+  {"name": "ecbs-1.05", "solver": "ecbs", "w": 1.05},
+  {"name": "ecbs-1.10", "solver": "ecbs", "w": 1.10},
+  {"name": "ecbs-1.20", "solver": "ecbs", "w": 1.20}
+]

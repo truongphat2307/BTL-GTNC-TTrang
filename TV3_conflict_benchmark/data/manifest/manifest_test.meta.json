@@ -1,0 +1,114 @@
+{
+  "created_utc": "2026-11-19T15:54:06+00:00",
+  "config": {
+    "_ghi_chu": "Mức k chính thức chốt ngày 2026-11-19 CHỈ từ pilot trên tập dev (results/pilot_dev.jsonl, timeout 15 s, 5 scenario even/mức): chọn 6 mức trải từ mức mà mọi chính sách giải 100% tới mức First giải <=20% và Cardinal-first <=40% trong pilot. Không chọn lại sau khi xem tập test.",
+    "maps_dir": "data/movingai/mapf-map",
+    "scen_dir": "data/movingai",
+    "out_dir": "data/manifest",
+    "maps": {
+      "random-32-32-20": {
+        "pilot_levels": [
+          5,
+          10,
+          20,
+          30,
+          40,
+          60,
+          80
+        ],
+        "levels": [
+          10,
+          20,
+          25,
+          30,
+          35,
+          40
+        ]
+      },
+      "maze-32-32-2": {
+        "pilot_levels": [
+          5,
+          10,
+          15,
+          20,
+          30,
+          40
+        ],
+        "levels": [
+          5,
+          7,
+          9,
+          11,
+          13,
+          15
+        ]
+      },
+      "warehouse-10-20-10-2-1": {
+        "pilot_levels": [
+          10,
+          20,
+          40,
+          60,
+          80,
+          100
+        ],
+        "levels": [
+          20,
+          35,
+          50,
+          60,
+          70,
+          80
+        ]
+      }
+    },
+    "splits": {
+      "dev": {
+        "scen_type": "even",
+        "scen_ids": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "levels_key": "pilot_levels"
+      },
+      "test": {
+        "scen_type": "random",
+        "scen_ids": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19,
+          20,
+          21,
+          22,
+          23,
+          24,
+          25
+        ],
+        "levels_key": "levels"
+      }
+    }
+  },
+  "split": "test",
+  "num_instances": 450,
+  "manifest_sha1": "ad71c90315b0436e9f7db80df4c081affee9e2f9",
+  "warnings": []
+}

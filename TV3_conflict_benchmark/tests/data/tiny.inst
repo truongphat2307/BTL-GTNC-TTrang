@@ -1,0 +1,5 @@
+mapf-instance 1
+map tiny.map
+agents 2
+0 0 4 3
+4 0 0 2

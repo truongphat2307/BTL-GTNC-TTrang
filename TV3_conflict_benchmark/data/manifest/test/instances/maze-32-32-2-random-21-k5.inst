@@ -1,0 +1,8 @@
+mapf-instance 1
+map ../../../movingai/mapf-map/maze-32-32-2.map
+agents 5
+7 16 13 24
+14 23 16 15
+5 22 27 25
+14 26 10 16
+30 10 20 17
