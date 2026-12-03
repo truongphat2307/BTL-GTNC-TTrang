@@ -46,7 +46,10 @@ python -m unittest discover -s tests -v
 | `include/mapf/instance_io.hpp`, `src/instance_io.cpp` | đọc `.map` MovingAI và `.inst` |
 | `tools/movingai.py` | parser `.map` / `.scen`, ghi `.inst` |
 | `tools/make_manifest.py` | sinh manifest dev (scenario even) / test (scenario random, freeze) |
-| `tools/run_benchmark.py` | chạy executable chung theo manifest, lưu JSONL, resume, 2 chế độ chạy |
+| `tools/run_benchmark.py` | chạy executable theo giao diện chung `--map --scen --agents` (như `mapf_solver` của TV1) theo manifest, lưu JSONL, resume, 2 chế độ chạy |
+| `tools/results_schema.py` | đọc kết quả theo schema chung (`status=solved`, `hl_expanded`, ...) và cả schema cũ của TV3 |
+| `tools/ablation_report.py` | bảng, hình, kiểm định theo scenario (Wilcoxon, McNemar từng mức, hiệu chỉnh Holm) |
+| `tools/export_tv4_csv.py` | xuất CSV cho `scripts/analyze_results.py` của TV4 |
 | `tools/summarize.py` | bảng pilot chọn mức k; CSV so sánh cặp cho TV4 |
 | `tools/machine_info.py` | ghi cấu hình máy benchmark |
 | `tools/fetch_movingai.py` | tải MovingAI về `data/movingai/` |

@@ -13,9 +13,13 @@ from __future__ import annotations
 import argparse
 import csv
 import json
+import os
 import statistics
 import sys
 from collections import defaultdict
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from results_schema import field, is_solved  # noqa: E402
 
 
 def load(path: str) -> list[dict]:
@@ -33,20 +37,18 @@ def load(path: str) -> list[dict]:
 
 
 def solved(r: dict) -> bool:
-    res = r.get("result") or {}
-    return r.get("status") == "success" and res.get("valid", True) is not False
+    return is_solved(r)
 
 
 def metric(r: dict, name: str):
-    res = r.get("result") or {}
-    return res.get(name, r.get(name))
+    return field(r, name)
 
 
 def pilot(recs: list[dict]) -> None:
     groups: dict[tuple, list[dict]] = defaultdict(list)
     for r in recs:
         groups[(r["map"], r["k"], r["solver_name"])].append(r)
-    print("| map | k | solver | n | success | median runtime (s, chỉ run thành công) |")
+    print("| map | k | solver | n | solved | median runtime (s, chỉ run thành công) |")
     print("|---|---|---|---|---|---|")
     for (m, k, s), rs in sorted(groups.items()):
         ok = [r for r in rs if solved(r)]

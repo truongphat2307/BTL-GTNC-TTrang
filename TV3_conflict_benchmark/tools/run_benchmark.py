@@ -1,13 +1,16 @@
 """Runner benchmark: chạy executable chung của nhóm trên từng dòng manifest, lưu từng run, hỗ trợ resume.
 
-Executable phải nhận (theo mục 3 của kế hoạch):
-  --instance <file.inst> --solver <cbs|ecbs|...> --w <float> --seed <int> --timeout <giây> --output <file.json>
-và ghi một JSON object ra --output, tối thiểu có "status" (vd "success" | "timeout" | "infeasible" | "error").
-Các trường khác (cost, certified_lb, expanded, runtime, peak_memory_kb, ...) được giữ nguyên trong kết quả.
+Mặc định (--call-style movingai) runner gọi executable theo giao diện chung của nhóm (mapf-cbs-core):
+  --map <file.map> --scen <file.scen> --agents <k> --solver <cbs|ecbs> --w <float> --seed <int>
+  --timeout <giây> --output <file.json>  [+ args riêng của từng solver, vd --conflict cardinal]
+Kiểu cũ (--call-style instance) truyền --instance <file.inst> thay cho ba tham số đầu.
+Executable ghi một JSON object ra --output, tối thiểu có "status". Runner chuẩn hóa status về bộ chung
+solved | timeout | no_solution | resource_limit | invalid | error (tên cũ success/infeasible/memout vẫn đọc được);
+status gốc giữ ở "status_raw", toàn bộ JSON giữ ở "result".
 
 Ví dụ:
   python tools/run_benchmark.py --manifest data/manifest/manifest_dev.csv --solvers configs/solvers_ablation.json \
-      --exe build/mapf_solver --out results/pilot_dev.jsonl --timeout 15 --workers 3
+      --exe build/cbs_tv3 --out results/pilot_dev.jsonl --timeout 15 --workers 3
   # chế độ B (runtime sạch): --mode controlled  (ép 1 worker)
 
 Mỗi run có run_id = instance_id|tên solver|seed. Chạy lại cùng lệnh sẽ bỏ qua các run đã có trong --out.
@@ -25,6 +28,9 @@ import tempfile
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from results_schema import normalize_status  # noqa: E402
 
 GRACE_SECONDS = 10  # thời gian chờ thêm trước khi kill tiến trình quá hạn
 
@@ -87,13 +93,23 @@ def resolve_exe(exe: list[str]) -> list[str] | None:
     return [found] + list(exe[1:]) if found else None
 
 
-def run_one(exe: list[str], base_dir: str, inst: dict, solver: dict, seed: int, timeout: float) -> dict:
+def instance_args(inst: dict, base_dir: str, call_style: str, maps_dir: str, scen_dir: str) -> list[str]:
+    if call_style == "instance":
+        return ["--instance", os.path.join(base_dir, inst["instance_path"])]
+    m, t, i = inst["map"], inst["scen_type"], inst["scen_id"]
+    return ["--map", os.path.join(base_dir, maps_dir, f"{m}.map"),
+            "--scen", os.path.join(base_dir, scen_dir, f"scen-{t}", f"{m}-{t}-{i}.scen"),
+            "--agents", str(inst["k"])]
+
+
+def run_one(exe: list[str], base_dir: str, inst: dict, solver: dict, seed: int, timeout: float,
+            call_style: str = "movingai", maps_dir: str = "data/movingai/mapf-map",
+            scen_dir: str = "data/movingai") -> dict:
     run_id = f"{inst['instance_id']}|{solver['name']}|{seed}"
     fd, out_json = tempfile.mkstemp(prefix="mapf_", suffix=".json")
     os.close(fd)
     os.remove(out_json)
-    cmd = list(exe) + [
-        "--instance", os.path.join(base_dir, inst["instance_path"]),
+    cmd = list(exe) + instance_args(inst, base_dir, call_style, maps_dir, scen_dir) + [
         "--solver", solver["solver"],
         "--w", str(solver.get("w", 1.0)),
         "--seed", str(seed),
@@ -136,7 +152,8 @@ def run_one(exe: list[str], base_dir: str, inst: dict, solver: dict, seed: int, 
         rec["status"] = "timeout" if rec["runner_status"] == "killed" else "error"
     else:
         rec["result"] = result
-        rec["status"] = result.get("status", "error")
+        rec["status_raw"] = result.get("status", "error")
+        rec["status"] = normalize_status(result)
     rec["finished_utc"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
     return rec
 
@@ -147,7 +164,11 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--solvers", required=True, help="file JSON: danh sách {name, solver, w?, args?}")
     ap.add_argument("--exe", required=True, nargs="+", help="executable (có thể kèm tiền tố, vd: python mock.py)")
     ap.add_argument("--out", required=True, help="file .jsonl, mỗi dòng một run")
-    ap.add_argument("--base-dir", default=".", help="gốc của instance_path trong manifest")
+    ap.add_argument("--base-dir", default=".", help="gốc của các đường dẫn dữ liệu")
+    ap.add_argument("--call-style", choices=["movingai", "instance"], default="movingai",
+                    help="movingai = --map/--scen/--agents (giao diện chung); instance = --instance file.inst")
+    ap.add_argument("--maps-dir", default="data/movingai/mapf-map", help="thư mục file .map (với --call-style movingai)")
+    ap.add_argument("--scen-dir", default="data/movingai", help="thư mục chứa scen-random/, scen-even/")
     ap.add_argument("--timeout", type=float, default=60.0)
     ap.add_argument("--seeds", type=int, nargs="+", default=[0])
     ap.add_argument("--workers", type=int, default=1)
@@ -192,7 +213,8 @@ def main(argv: list[str] | None = None) -> int:
     lock = threading.Lock()
     counts: dict[str, int] = {}
     with open(args.out, "a", encoding="utf-8") as out, ThreadPoolExecutor(max_workers=workers) as pool:
-        futs = [pool.submit(run_one, exe, args.base_dir, inst, s, seed, args.timeout) for inst, s, seed in todo]
+        futs = [pool.submit(run_one, exe, args.base_dir, inst, s, seed, args.timeout,
+                                                args.call_style, args.maps_dir, args.scen_dir) for inst, s, seed in todo]
         for n, fut in enumerate(as_completed(futs), start=1):
             rec = fut.result()
             rec["workers"] = workers

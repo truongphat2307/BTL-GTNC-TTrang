@@ -3,11 +3,17 @@
   python tools/ablation_report.py --results results/ablation_test.jsonl --out-dir results/report
 
 Đầu ra:
-  table_by_level.csv   : theo (map, k, policy): n, success rate, median/IQR CT expanded và runtime (run thành công)
-  paired_tests.csv     : từng cặp policy, theo map và tổng: McNemar exact (success), Wilcoxon signed-rank
-                         (CT expanded, runtime) trên tập instance CẢ HAI cùng giải
+  table_by_level.csv     : theo (map, k, policy): n, số bài giải được, median/IQR số nút CT và runtime
+  paired_tests.csv       : từng cặp policy, theo map và tổng, lấy SCENARIO làm đơn vị độc lập:
+                           - số mức k giải được của mỗi scenario: Wilcoxon signed-rank + sign test
+                           - tổng số nút CT trên các mức cả hai cùng giải: Wilcoxon signed-rank
+                           p-value được hiệu chỉnh Holm trên toàn bộ kiểm định trong file.
+  mcnemar_by_level.csv   : McNemar exact cho từng (map, k): 25 scenario độc lập mỗi mức, hiệu chỉnh Holm.
   fig_success.png, fig_expanded.png, fig_ratio.png, fig_overhead.png
-Ghi chú: kiểm định ở đây là phân tích sơ bộ của TV3; TV4 kiểm tra lại bằng script thống kê chung.
+Vì sao theo scenario: các mức k lấy k dòng đầu của cùng một file scenario nên phụ thuộc nhau; gộp 450 bài
+rồi kiểm định như mẫu độc lập sẽ cho p-value quá nhỏ (lưu ý của TV4 trong multi_agent_path/README.md).
+Đọc được cả kết quả theo schema chung (status=solved, hl_expanded, ...) lẫn schema cũ của TV3.
+Đây là phân tích của TV3; TV4 kiểm tra lại bằng scripts/analyze_results.py.
 """
 from __future__ import annotations
 
@@ -21,6 +27,9 @@ from collections import defaultdict
 
 import numpy as np
 from scipy import stats
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from results_schema import field, is_solved, record_status  # noqa: E402
 
 POLICIES = ["cbs-first", "cbs-earliest", "cbs-cardinal"]
 LABEL = {"cbs-first": "First", "cbs-earliest": "Earliest", "cbs-cardinal": "Cardinal-first"}
@@ -37,8 +46,26 @@ def load(path: str) -> list[dict]:
 
 
 def solved(r: dict) -> bool:
-    res = r.get("result") or {}
-    return r.get("status") == "success" and res.get("valid") is True
+    return is_solved(r)
+
+
+def holm(pvals: list[float]) -> list[float]:
+    """Hiệu chỉnh Holm-Bonferroni; NaN giữ nguyên và không tính vào số kiểm định."""
+    idx = [i for i, p in enumerate(pvals) if p == p]
+    m = len(idx)
+    order = sorted(idx, key=lambda i: pvals[i])
+    adj = [float("nan")] * len(pvals)
+    running = 0.0
+    for rank, i in enumerate(order):
+        running = max(running, min(1.0, (m - rank) * pvals[i]))
+        adj[i] = running
+    return adj
+
+
+def sign_test(diffs) -> float:
+    pos = sum(d > 0 for d in diffs)
+    neg = sum(d < 0 for d in diffs)
+    return float(stats.binomtest(min(pos, neg), pos + neg, 0.5).pvalue) if pos + neg else 1.0
 
 
 def q(xs, p):
@@ -68,9 +95,9 @@ def main(argv=None) -> int:
     os.makedirs(args.out_dir, exist_ok=True)
     recs = [r for r in load(args.results) if r["solver_name"] in POLICIES]
 
-    bad = [r for r in recs if r.get("status") == "success" and not solved(r)]
+    bad = [r for r in recs if record_status(r) == "invalid"]
     if bad:
-        print(f"CẢNH BÁO: {len(bad)} run báo success nhưng valid=false -> loại khỏi phân tích, cần kiểm tra!")
+        print(f"CẢNH BÁO: {len(bad)} run báo giải được nhưng lời giải không hợp lệ -> loại khỏi phân tích, cần kiểm tra!")
     infra = [r for r in recs if r.get("runner_status") != "ok"]
     print(f"{len(recs)} run; runner crash/killed: {len(infra)}")
 
@@ -89,8 +116,8 @@ def main(argv=None) -> int:
                 if not rs:
                     continue
                 ok = [r for r in rs if solved(r)]
-                ex = [r["result"]["expanded"] for r in ok]
-                rt = [r["result"]["runtime"] for r in ok]
+                ex = [field(r, "hl_expanded") for r in ok]
+                rt = [field(r, "runtime_s") for r in ok]
                 rows.append({"map": m, "k": k, "policy": LABEL[p], "n": len(rs), "solved": len(ok),
                              "success_rate": round(len(ok) / len(rs), 3),
                              "ct_expanded_median": q(ex, 50), "ct_expanded_q1": q(ex, 25), "ct_expanded_q3": q(ex, 75),
@@ -101,43 +128,74 @@ def main(argv=None) -> int:
         wr.writeheader()
         wr.writerows(rows)
 
-    # ---------------- kiểm định cặp
+    # ---------------- kiểm định cặp, đơn vị = scenario (map, loại scen, scen_id)
+    def unit(r):
+        return (r["map"], r["scen_type"], int(r["scen_id"]))
+
+    units = sorted({unit(r) for r in recs})
     tests = []
     pairs = [("cbs-first", "cbs-earliest"), ("cbs-earliest", "cbs-cardinal"), ("cbs-first", "cbs-cardinal")]
     for a, b in pairs:
         for scope in maps + ["ALL"]:
-            ids = [i for i, d in by.items() if a in d and b in d and (scope == "ALL" or d[a]["map"] == scope)]
-            sa = [solved(by[i][a]) for i in ids]
-            sb = [solved(by[i][b]) for i in ids]
-            only_a = sum(x and not y for x, y in zip(sa, sb))
-            only_b = sum(y and not x for x, y in zip(sa, sb))
-            both = [i for i, x, y in zip(ids, sa, sb) if x and y]
-            ea = [by[i][a]["result"]["expanded"] for i in both]
-            eb = [by[i][b]["result"]["expanded"] for i in both]
-            ta = [by[i][a]["result"]["runtime"] for i in both]
-            tb = [by[i][b]["result"]["runtime"] for i in both]
-            ratio = [math.log2((y + 1) / (x + 1)) for x, y in zip(ea, eb)]
+            us = [u for u in units if scope == "ALL" or u[0] == scope]
+            la, lb_, na, nb = [], [], [], []
+            for u in us:
+                ds = [d for d in by.values() if a in d and b in d and unit(d[a]) == u]
+                la.append(sum(solved(d[a]) for d in ds))
+                lb_.append(sum(solved(d[b]) for d in ds))
+                both = [d for d in ds if solved(d[a]) and solved(d[b])]
+                if both:
+                    na.append(sum(field(d[a], "hl_expanded") for d in both))
+                    nb.append(sum(field(d[b], "hl_expanded") for d in both))
+            dl = [y - x for x, y in zip(la, lb_)]
+            dn = [y - x for x, y in zip(na, nb)]
             tests.append({
-                "A": LABEL[a], "B": LABEL[b], "scope": scope, "pairs": len(ids),
-                "solved_A": sum(sa), "solved_B": sum(sb), "only_A": only_a, "only_B": only_b,
-                "mcnemar_p": round(mcnemar_exact(only_a, only_b), 4), "both_solved": len(both),
-                "median_expanded_A": q(ea, 50), "median_expanded_B": q(eb, 50),
-                "median_log2_ratio_expanded_B_over_A": round(q(ratio, 50), 3),
-                "B_fewer_nodes_frac": round(float(np.mean([y < x for x, y in zip(ea, eb)])), 3) if both else float("nan"),
-                "wilcoxon_p_expanded": wilcoxon(ea, eb),
-                "median_runtime_A": round(q(ta, 50), 4), "median_runtime_B": round(q(tb, 50), 4),
-                "wilcoxon_p_runtime": wilcoxon(ta, tb),
+                "A": LABEL[a], "B": LABEL[b], "scope": scope, "scenarios": len(us),
+                "levels_solved_A": sum(la), "levels_solved_B": sum(lb_),
+                "scen_B_more": sum(d > 0 for d in dl), "scen_A_more": sum(d < 0 for d in dl),
+                "scen_equal": sum(d == 0 for d in dl),
+                "p_solved_wilcoxon": wilcoxon(la, lb_), "p_solved_sign": sign_test(dl),
+                "scen_with_joint": len(na), "ct_total_A": sum(na), "ct_total_B": sum(nb),
+                "scen_B_fewer_ct": sum(d < 0 for d in dn), "scen_B_more_ct": sum(d > 0 for d in dn),
+                "p_ct_wilcoxon": wilcoxon(na, nb),
             })
+    keys = ["p_solved_wilcoxon", "p_solved_sign", "p_ct_wilcoxon"]
+    flat = [t[k] for t in tests for k in keys]
+    adj = holm(flat)
+    for i, t in enumerate(tests):
+        for j, k in enumerate(keys):
+            t[k + "_holm"] = adj[i * len(keys) + j]
     with open(os.path.join(args.out_dir, "paired_tests.csv"), "w", newline="", encoding="utf-8") as f:
         wr = csv.DictWriter(f, fieldnames=list(tests[0].keys()))
         wr.writeheader()
         wr.writerows(tests)
     for t in tests:
         if t["scope"] == "ALL":
-            print(f"{t['A']} vs {t['B']}: solved {t['solved_A']}/{t['solved_B']} (chỉ A {t['only_A']}, chỉ B {t['only_B']}, "
-                  f"McNemar p={t['mcnemar_p']}); cùng giải {t['both_solved']}: median CT {t['median_expanded_A']:g} vs "
-                  f"{t['median_expanded_B']:g}, Wilcoxon p={t['wilcoxon_p_expanded']:.3g}; runtime {t['median_runtime_A']} vs "
-                  f"{t['median_runtime_B']} s, p={t['wilcoxon_p_runtime']:.3g}")
+            print(f"{t['A']} vs {t['B']}: {t['scenarios']} scenario; B giải nhiều mức hơn ở {t['scen_B_more']}, "
+                  f"A nhiều hơn ở {t['scen_A_more']}, bằng {t['scen_equal']} (Wilcoxon p={t['p_solved_wilcoxon']:.2g}, "
+                  f"Holm {t['p_solved_wilcoxon_holm']:.2g}); nút CT: B ít hơn ở {t['scen_B_fewer_ct']}/{t['scen_with_joint']} "
+                  f"(p={t['p_ct_wilcoxon']:.2g}, Holm {t['p_ct_wilcoxon_holm']:.2g})")
+
+    # McNemar theo từng mức: 25 scenario độc lập mỗi (map, k)
+    lv = []
+    for a, b in pairs:
+        for m in maps:
+            for k in sorted({r["k"] for r in recs if r["map"] == m}):
+                ds = [d for d in by.values() if a in d and b in d and d[a]["map"] == m and d[a]["k"] == k]
+                oa = sum(solved(d[a]) and not solved(d[b]) for d in ds)
+                ob = sum(solved(d[b]) and not solved(d[a]) for d in ds)
+                lv.append({"A": LABEL[a], "B": LABEL[b], "map": m, "k": k, "n": len(ds),
+                           "solved_A": sum(solved(d[a]) for d in ds), "solved_B": sum(solved(d[b]) for d in ds),
+                           "only_A": oa, "only_B": ob, "mcnemar_p": mcnemar_exact(oa, ob)})
+    for row, p in zip(lv, holm([r["mcnemar_p"] for r in lv])):
+        row["mcnemar_p_holm"] = p
+    with open(os.path.join(args.out_dir, "mcnemar_by_level.csv"), "w", newline="", encoding="utf-8") as f:
+        wr = csv.DictWriter(f, fieldnames=list(lv[0].keys()))
+        wr.writeheader()
+        wr.writerows(lv)
+    sig = [r for r in lv if r["mcnemar_p_holm"] < 0.05]
+    print(f"McNemar theo mức: {len(sig)}/{len(lv)} kiểm định có p (Holm) < 0,05: "
+          + ", ".join(f"{r['A']}-{r['B']} {r['map'].split('-')[0]} k={r['k']}" for r in sig))
 
     # ---------------- hình
     import matplotlib
@@ -156,7 +214,7 @@ def main(argv=None) -> int:
         ax.set_xlabel("số agent k")
         ax.set_ylim(-3, 103)
         ax.grid(alpha=0.3)
-    axes[0][0].set_ylabel("success rate (%) trong 60 s")
+    axes[0][0].set_ylabel("tỉ lệ giải được (%) trong 60 s")
     axes[0][0].legend(fontsize=8)
     fig.tight_layout()
     fig.savefig(os.path.join(args.out_dir, "fig_success.png"), dpi=160)
@@ -171,7 +229,7 @@ def main(argv=None) -> int:
                        and d[p]["k"] == k and all(solved(d[pp]) for pp in POLICIES)]
                 if len(ids) >= 3:
                     xs.append(k)
-                    ys.append(np.median([by[i][p]["result"]["expanded"] for i in ids]))
+                    ys.append(np.median([field(by[i][p], "hl_expanded") for i in ids]))
             ax.plot(xs, ys, marker=markers[LABEL[p]], color=colors[LABEL[p]], label=LABEL[p])
         ax.set_yscale("log")
         ax.set_title(m, fontsize=10)
@@ -187,7 +245,7 @@ def main(argv=None) -> int:
     for a, b in pairs:
         for m in maps:
             ids = [i for i, d in by.items() if a in d and b in d and d[a]["map"] == m and solved(d[a]) and solved(d[b])]
-            data.append([math.log2((by[i][b]["result"]["expanded"] + 1) / (by[i][a]["result"]["expanded"] + 1)) for i in ids])
+            data.append([math.log2((field(by[i][b], "hl_expanded") + 1) / (field(by[i][a], "hl_expanded") + 1)) for i in ids])
             labels.append(f"{LABEL[b][:4]}/{LABEL[a][:4]}\n{m.split('-')[0]}")
     ax.boxplot(data, showfliers=False)
     ax.set_xticks(range(1, len(labels) + 1), labels, fontsize=7)
@@ -200,8 +258,9 @@ def main(argv=None) -> int:
     # chi phí chọn conflict (MDD) so với tổng runtime, chỉ Cardinal-first
     fig, ax = plt.subplots(figsize=(5.2, 3.4))
     for m in maps:
-        ok = [r for r in recs if r["solver_name"] == "cbs-cardinal" and r["map"] == m and solved(r) and r["result"]["runtime"] > 0.01]
-        ax.scatter([r["result"]["expanded"] for r in ok], [100 * r["result"]["select_s"] / r["result"]["runtime"] for r in ok],
+        ok = [r for r in recs if r["solver_name"] == "cbs-cardinal" and r["map"] == m and solved(r) and field(r, "runtime_s") > 0.01]
+        ax.scatter([field(r, "hl_expanded") for r in ok],
+                   [100 * field(r, "runtime_detect_s") / field(r, "runtime_s") for r in ok],
                    s=10, label=m, alpha=0.7)
     ax.set_xscale("log")
     ax.set_xlabel("CT node expand")

@@ -20,12 +20,12 @@ Căn cứ của tài liệu:
 |---|---|
 | Vertex/edge conflict detector | **Xong**, có test, kể cả stay-at-target, va chạm lúc t=0 và trường hợp following |
 | First / Earliest selection (P0) | **Xong**, có test và test đối chiếu brute-force 300 bộ path ngẫu nhiên |
-| Cardinal-first + MDD (P0 mục tiêu theo đề xuất 6) | **Xong phần TV3**. TV1 cần truyền constraint của CT node vào (mục 2.3) |
+| Cardinal-first + MDD (P0 mục tiêu theo đề xuất 6) | **Xong phần TV3**. `mapf-cbs-core` của TV1 đã có `build_mdd` riêng: TV1 chỉ cần truyền hàm phân loại dùng MDD đó vào `select_conflict` (mục 2.3) |
 | MovingAI parser (.map, .scen) | **Xong**, có test trên dữ liệu giả cùng định dạng |
 | Manifest dev / test, freeze held-out | **Xong**, có test |
 | Runner (resume, timeout, crash, xen kẽ solver, 2 chế độ A/B) | **Xong**, test với solver giả |
 | Ghi cấu hình máy (W1) | **Xong**, đã thử trên máy anh: i7-1165G7, 4 lõi vật lý / 8 luồng, 15,8 GB RAM |
-| Tích hợp vào CBS của TV1 | **Chưa**: cần code CBS của TV1 (mục 2) |
+| Tích hợp vào CBS của TV1 | **Chưa**: `mapf-cbs-core` (bản ngày 21/11) chưa có tầng cao CBS. Harness và runner của TV3 đã theo đúng giao diện `mapf_solver` (mục 2.4), nên khi có CBS chỉ cần đổi `--exe` |
 | Tải MovingAI thật | **Xong**, ngày 11/11. 33 map và 1.650 file scen (random + even) đều đọc được, không lỗi. Mẫu 3.250 agent: khoảng cách BFS 4 hướng luôn ≥ cột octile của MovingAI, đúng như lý thuyết |
 | Manifest dev | **Xong**: `data/manifest/manifest_dev.csv`, gồm 95 instance |
 | Manifest test | **Xong, đã freeze** ngày 19/11: `data/manifest/manifest_test.csv`, 450 instance (3 map × 6 mức × 25), SHA-1 `ad71c90315b0436e9f7db80df4c081affee9e2f9`. Mức k chọn chỉ từ pilot dev (`configs/benchmark.json`) |
@@ -36,7 +36,7 @@ Căn cứ của tài liệu:
 Kết quả build và test hiện tại:
 
 - C++ (MSVC 19.44, `/W4`): 15 nhóm test, 341 phép kiểm tra, đều pass.
-- Python: 9 test, đều pass.
+- Python: 10 test, đều pass.
 - Oracle CBS (`test_cbs_oracle`): 332 instance có nghiệm khớp optimum, 68 vô nghiệm, 0 lỗi.
 
 ---
@@ -98,27 +98,30 @@ if (!c) { /* node.paths không còn conflict -> lời giải */ }
 Ghi chú:
 
 - Ba hàm `node.is_vertex_constrained`, `node.is_edge_constrained` và `node.last_constraint_time_at` là phần TV1 viết, dựa trên constraint table của TV1.
+- [Gợi ý] `mapf-cbs-core` đã có `build_mdd` và `ConstraintTable` riêng, nên TV1 có thể dùng MDD đó thay cho `mapf::build_mdd` ở trên: chỉ cần hàm phân loại trả cardinal/semi/non theo Bổ đề 2 của report, kể cả trường hợp ràng buộc đặt lên đích sau khi agent đã đến (t > cost).
 - MDD chỉ đúng khi path hiện tại của agent là path **tối ưu** dưới constraint của node. CBS thỏa điều kiện này vì low-level của CBS là A* tối ưu. **Không** dùng Cardinal-first cho ECBS: low-level của ECBS là focal search, path không tối ưu.
 
 ### 2.4. Tham số và output của executable chung
 
 Executable chung do TV1 làm owner, TV3 review (đề xuất 4).
 
-Runner gọi executable với các tham số sau:
+**Cập nhật 04/12:** giao diện đã được TV1 chốt trong `mapf-cbs-core` (`mapf_solver --help`). Runner mặc định gọi:
 
 ```bash
-<exe> --instance X.inst --solver cbs --w 1.0 --seed 0 --timeout 60 --output out.json [--conflict first|earliest|cardinal]
+<exe> --map X.map --scen X.scen --agents k --solver cbs --w 1.0 --seed 0 --timeout 60 --output out.json --conflict first|earliest|cardinal
 ```
 
-Cần **thêm `--conflict`** vào interface ở mục 3 của V4.
+Kiểu cũ `--instance X.inst` vẫn dùng được với `--call-style instance`.
 
-File JSON output cần tối thiểu `status`. Các trường nên có:
+JSON theo schema của `mapf_solver`: `status` là `solved | timeout | no_solution | resource_limit | invalid | error`,
+`validity` là `valid | invalid | unchecked`, cùng các khóa `soc`, `lb_independent`, `lb_frontier`, `lb_certified`,
+`hl_expanded`, `hl_generated`, `ll_calls`, `ll_expanded`, `runtime_s`, `runtime_lowlevel_s`, `runtime_detect_s`,
+`peak_memory_bytes`. Harness TV3 ghi thêm `conflicts_seen`, `classified`, `cardinal`, `semi`, `non`, `mdds_built`
+và giữ các khóa cũ để đọc lẫn với kết quả đã chạy. `tools/results_schema.py` đọc được cả hai kiểu.
 
-- `valid`, `cost`, `certified_lb`;
-- `expanded` (số CT node đã expand), `generated`, `runtime`, `peak_memory_kb`;
-- riêng cho ablation: `conflicts_seen`, `classified`, `cardinal`, `semi`, `non`, `mdds_built`.
-
-TV4 review schema này.
+Để TV4 phân tích: `python tools/export_tv4_csv.py --results ... --out ... --map M --k K` xuất CSV đúng cột của
+`multi_agent_path/scripts/analyze_results.py` (mỗi mức một file). [Gợi ý] Nhóm thống nhất một tên cho bài vô nghiệm:
+đặc tả TV1 và TV2 dùng `no_solution`, script TV4 dùng `infeasible`; script xuất CSV đang tự đổi tên.
 
 ### 2.5. Định dạng file instance `.inst`
 
@@ -181,7 +184,7 @@ Máy anh có 4 lõi vật lý, nên đặt `--workers 3` (số lõi vật lý tr
    python tools/run_benchmark.py --manifest data/manifest/manifest_test.csv --solvers configs/solvers_ablation.json --exe build/<exe> --out results/ablation_test.jsonl --timeout 60 --workers 3
    ```
 
-2. Xuất các cặp so sánh cho TV4 chạy Wilcoxon / McNemar:
+2. Chạy `python tools/ablation_report.py --results results/ablation_test.jsonl --out-dir results/report`. Kiểm định lấy scenario làm đơn vị độc lập và hiệu chỉnh Holm, theo lưu ý của TV4 về các mức k cùng scenario. Xuất các cặp so sánh cho TV4 chạy lại:
 
    ```bash
    python tools/summarize.py paired --results results/ablation_test.jsonl --a cbs-first --b cbs-earliest --metric expanded --out results/paired_first_earliest.csv

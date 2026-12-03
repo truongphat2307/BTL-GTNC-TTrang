@@ -15,6 +15,8 @@ sys.path.insert(0, os.path.join(ROOT, "tools"))
 
 import make_manifest  # noqa: E402
 import movingai  # noqa: E402
+import export_tv4_csv  # noqa: E402
+import results_schema  # noqa: E402
 import run_benchmark  # noqa: E402
 import summarize  # noqa: E402
 
@@ -170,8 +172,9 @@ class TestRunner(unittest.TestCase):
         self.run_r(s, "--workers", "2")
         recs = self.records()
         self.assertEqual(len(recs), 4 * 2)
-        self.assertTrue(all(r["status"] == "success" and r["runner_status"] == "ok" for r in recs))
-        self.assertTrue(all("expanded" in r["result"] for r in recs))
+        self.assertTrue(all(r["status"] == "solved" and r["runner_status"] == "ok" for r in recs))
+        self.assertTrue(all(r["result"]["call_style"] == "movingai" for r in recs))  # giao diện chung là mặc định
+        self.assertTrue(all("--agents" in r["cmd"] and "--instance" not in r["cmd"] for r in recs))
         self.run_r(s)  # resume: không chạy lại gì
         self.assertEqual(len(self.records()), 8)
         csv_out = os.path.join(self.fx.root, "results/paired.csv")
@@ -180,7 +183,21 @@ class TestRunner(unittest.TestCase):
             rows = list(csv.DictReader(f))
         self.assertEqual(len(rows), 4)
         self.assertTrue(all(float(r["expanded_cbs-first"]) == 2 * float(r["expanded_cbs-earliest"]) for r in rows))
+        # kiểu cũ --instance vẫn chạy được
+        out2 = os.path.join(self.fx.root, "results/r2.jsonl")
+        quiet(run_benchmark.main, ["--manifest", self.manifest, "--solvers", s, "--exe", *self.exe, "--out", out2,
+                                   "--base-dir", self.fx.root, "--call-style", "instance", "--limit", "2"])
+        with open(out2, encoding="utf-8") as f:
+            old = [json.loads(ln) for ln in f if ln.strip()]
+        self.assertTrue(old and all(r["result"]["call_style"] == "instance" and r["status"] == "solved" for r in old))
         quiet(summarize.main, ["pilot", "--results", self.out])
+        tv4 = os.path.join(self.fx.root, "results/tv4.csv")
+        quiet(export_tv4_csv.main, ["--results", self.out, "--out", tv4, "--k", "1"])
+        with open(tv4) as f:
+            rows = list(csv.DictReader(f))
+        self.assertEqual(list(rows[0].keys()), ["instance_id", "solver", "status", "validity", "runtime", "cost"])
+        self.assertEqual(len(rows), 2 * 2)  # 2 scenario ở mức k=1, 2 solver
+        self.assertTrue(all(r["status"] == "solved" and r["validity"] == "true" and r["cost"] for r in rows))
 
     def test_failures_are_recorded(self):
         s = self.solvers([{"name": "crash", "solver": "crash"}, {"name": "slow", "solver": "slow"},
@@ -209,6 +226,21 @@ class TestRunner(unittest.TestCase):
             os.path.splitdrive(os.getcwd())[0] else sys.executable
         resolved = run_benchmark.resolve_exe([rel, "x.py"])
         self.assertTrue(os.path.isabs(resolved[0]) and resolved[1] == "x.py")
+
+    def test_status_names_old_and_new(self):
+        n = results_schema.normalize_status
+        self.assertEqual(n({"status": "success", "valid": True}), "solved")
+        self.assertEqual(n({"status": "success", "valid": False}), "invalid")
+        self.assertEqual(n({"status": "infeasible"}), "no_solution")
+        self.assertEqual(n({"status": "memout"}), "resource_limit")
+        self.assertEqual(n({"status": "solved", "validity": "invalid"}), "invalid")
+        old = {"status": "success", "result": {"status": "success", "valid": True, "expanded": 7, "runtime": 0.5}}
+        new = {"status": "solved", "result": {"status": "solved", "validity": "valid", "hl_expanded": 7, "runtime_s": 0.5}}
+        for rec in (old, new):
+            self.assertTrue(results_schema.is_solved(rec))
+            self.assertEqual(results_schema.field(rec, "hl_expanded"), 7)
+            self.assertEqual(results_schema.field(rec, "runtime_s"), 0.5)
+        self.assertFalse(results_schema.is_solved({"result": {"status": "solved", "validity": "unchecked"}}))
 
     def test_interleaved_order(self):
         inst = [{"instance_id": f"i{i}"} for i in range(3)]

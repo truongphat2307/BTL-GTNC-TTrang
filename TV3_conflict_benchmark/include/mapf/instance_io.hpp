@@ -20,4 +20,8 @@ Grid read_movingai_map(const std::string& path);
 // hoặc hai agent trùng start / trùng goal.
 Instance read_instance(const std::string& path);
 
+// Đọc trực tiếp bản đồ và k agent đầu của file .scen MovingAI, đúng giao diện chung của nhóm
+// (mapf-cbs-core: --map --scen --agents). Cùng các kiểm tra như read_instance.
+Instance read_movingai_scen(const std::string& map_path, const std::string& scen_path, int k);
+
 }  // namespace mapf
