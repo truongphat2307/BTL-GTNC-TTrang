@@ -14,9 +14,11 @@ Phần TV3 phụ trách:
   - tổng hợp pilot/ablation;
   - ghi cấu hình máy.
 
-Hướng dẫn chi tiết (đọc trước): [docs/HUONG_DAN_TV3.md](docs/HUONG_DAN_TV3.md)
+Hướng dẫn cài đặt từng bước (build, test, tải dữ liệu, chạy thí nghiệm, PlanViz): xem
+[README ở thư mục gốc](../README.md). Ghi chú thiết kế và cách ghép với nhóm:
+[docs/HUONG_DAN_TV3.md](docs/HUONG_DAN_TV3.md).
 
-## Build và test
+## Build và test nhanh
 
 Windows (MSVC Build Tools 2022):
 
@@ -30,7 +32,7 @@ Linux/macOS:
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release && cmake --build build && ctest --test-dir build --output-on-failure
 ```
 
-Test Python (chỉ dùng thư viện chuẩn, Python ≥ 3.10):
+Test Python (Python ≥ 3.10; phần thống kê cần thêm `pip install -r requirements.txt`):
 
 ```bash
 python -m unittest discover -s tests -v

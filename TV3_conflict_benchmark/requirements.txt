@@ -1,3 +1,7 @@
-# Phần TV3 chỉ dùng thư viện chuẩn Python >= 3.10.
-# Tùy chọn: psutil (machine_info.py đọc số lõi/RAM chính xác hơn trên mọi OS)
+# Công cụ chạy benchmark (run_benchmark, make_manifest, fetch_movingai) chỉ dùng thư viện chuẩn, Python >= 3.10.
+# Thống kê và vẽ hình (tools/ablation_report.py):
+numpy>=1.24
+scipy>=1.10
+matplotlib>=3.7
+# Tùy chọn: machine_info.py đọc số lõi/RAM chính xác hơn
 psutil>=5.9
