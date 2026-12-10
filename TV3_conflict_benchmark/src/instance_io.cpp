@@ -93,7 +93,7 @@ Instance read_movingai_scen(const std::string& map_path, const std::string& scen
     inst.grid = read_movingai_map(map_path);
     std::unordered_set<Vertex> starts, goals;
     while (static_cast<int>(inst.agents.size()) < k && std::getline(in, line)) {
-        if (line.find_first_not_of(" 	") == std::string::npos) continue;
+        if (line.find_first_not_of(" \t\r") == std::string::npos) continue;
         std::istringstream ls(line);
         std::string bucket, map_name;
         int w, h, sx, sy, gx, gy;

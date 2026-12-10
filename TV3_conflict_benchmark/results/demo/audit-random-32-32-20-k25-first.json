@@ -1,0 +1,22 @@
+{
+  "validation": {
+    "status": "solved",
+    "validity": true,
+    "cost": 528,
+    "makespan": 48,
+    "message": "ok"
+  },
+  "reported_cost_matches": true,
+  "oracle": null,
+  "gap": {
+    "valid": true,
+    "exact": false,
+    "relative_gap": 0.0212765957447,
+    "ratio": 1.02127659574,
+    "message": "upper bound on relative optimality gap"
+  },
+  "w": null,
+  "bounded_suboptimality_verified": null,
+  "validation_source": "independent_tv4",
+  "input_instance": "../../TV3_conflict_benchmark/data/manifest/test/instances/random-32-32-20-random-1-k25.inst"
+}

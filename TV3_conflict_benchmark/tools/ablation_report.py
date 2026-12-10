@@ -255,6 +255,53 @@ def main(argv=None) -> int:
     fig.tight_layout()
     fig.savefig(os.path.join(args.out_dir, "fig_ratio.png"), dpi=160)
 
+    # độ phức tạp thực nghiệm: thời gian cho mỗi nút CT theo k, thang log–log.
+    # Lấy mọi run có ít nhất 50 nút (cả run hết giờ, vì đây là chi phí mỗi nút, không phải tỉ lệ giải được).
+    per_node = []
+    slopes = []
+    fig, axes = plt.subplots(1, len(maps), figsize=(4.2 * len(maps), 3.4), squeeze=False)
+    for ax, m in zip(axes[0], maps):
+        for p in POLICIES:
+            groups = defaultdict(list)
+            for r in recs:
+                ex, rt = field(r, "hl_expanded"), field(r, "runtime_s")
+                if r["map"] == m and r["solver_name"] == p and ex and ex >= 50 and rt and rt > 0:
+                    groups[r["k"]].append(1e6 * rt / ex)
+            ks = sorted(k for k in groups if len(groups[k]) >= 3)
+            meds = [float(np.median(groups[k])) for k in ks]
+            for k, md in zip(ks, meds):
+                per_node.append({"map": m, "k": k, "policy": LABEL[p], "n": len(groups[k]), "us_per_node_median": round(md, 1)})
+            if len(ks) >= 3:
+                slope = float(np.polyfit(np.log(ks), np.log(meds), 1)[0])
+                slopes.append({"map": m, "policy": LABEL[p], "levels": len(ks), "loglog_slope": round(slope, 2)})
+                ax.plot(ks, meds, marker=markers[LABEL[p]], color=colors[LABEL[p]], label=f"{LABEL[p]} (hệ số góc {slope:.2f})")
+        ax.set_xscale("log")
+        ax.set_yscale("log")
+        from matplotlib.ticker import FixedLocator, NullFormatter, ScalarFormatter
+        lv = sorted({r["k"] for r in recs if r["map"] == m})
+        ax.xaxis.set_major_locator(FixedLocator(lv))
+        ax.xaxis.set_major_formatter(ScalarFormatter())
+        ax.xaxis.set_minor_formatter(NullFormatter())
+        ax.yaxis.set_major_formatter(ScalarFormatter())
+        ax.yaxis.set_minor_formatter(NullFormatter())
+        ax.set_title(m, fontsize=10)
+        ax.set_xlabel("số agent k (log)")
+        ax.grid(alpha=0.3, which="both")
+        ax.legend(fontsize=7)
+    axes[0][0].set_ylabel("µs cho mỗi nút CT (median, log)")
+    fig.tight_layout()
+    fig.savefig(os.path.join(args.out_dir, "fig_loglog.png"), dpi=160)
+    with open(os.path.join(args.out_dir, "time_per_node.csv"), "w", newline="", encoding="utf-8") as f:
+        wr = csv.DictWriter(f, fieldnames=list(per_node[0].keys()))
+        wr.writeheader()
+        wr.writerows(per_node)
+    with open(os.path.join(args.out_dir, "loglog_slopes.csv"), "w", newline="", encoding="utf-8") as f:
+        wr = csv.DictWriter(f, fieldnames=list(slopes[0].keys()))
+        wr.writeheader()
+        wr.writerows(slopes)
+    print("Hệ số góc log–log của thời gian mỗi nút CT theo k:",
+          ", ".join(f"{s['policy']} {s['map'].split('-')[0]} {s['loglog_slope']}" for s in slopes))
+
     # chi phí chọn conflict (MDD) so với tổng runtime, chỉ Cardinal-first
     fig, ax = plt.subplots(figsize=(5.2, 3.4))
     for m in maps:

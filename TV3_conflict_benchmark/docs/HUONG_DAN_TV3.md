@@ -25,7 +25,7 @@ Căn cứ của tài liệu:
 | Manifest dev / test, freeze held-out | **Xong**, có test |
 | Runner (resume, timeout, crash, xen kẽ solver, 2 chế độ A/B) | **Xong**, test với solver giả |
 | Ghi cấu hình máy (W1) | **Xong**, đã thử trên máy anh: i7-1165G7, 4 lõi vật lý / 8 luồng, 15,8 GB RAM |
-| Tích hợp vào CBS của TV1 | **Chưa**: `mapf-cbs-core` (bản ngày 21/11) chưa có tầng cao CBS. Harness và runner của TV3 đã theo đúng giao diện `mapf_solver` (mục 2.4), nên khi có CBS chỉ cần đổi `--exe` |
+| Tích hợp vào CBS của nhóm | **Xong (TV4 tích hợp)**: trong repo tổng hợp, `multi_agent_path/build-team/group_solver` dùng A* của TV1 và `select_conflict`/MDD của TV3 (bản sao đổi namespace); `tv4_cbs` là harness TV3 có thêm Bypass. Đã kiểm tra trên máy anh (MSVC): test TV3 341/341, oracle 0 lỗi, 5.000 phép đối chiếu đếm conflict của TV4 khớp. `group_solver` dùng `sys/resource.h` nên chỉ build được trên Linux. Việc còn lại: chạy lại tập test TV3 bằng `group_solver` (cùng giao diện, chỉ đổi `--exe`) |
 | Tải MovingAI thật | **Xong**, ngày 11/11. 33 map và 1.650 file scen (random + even) đều đọc được, không lỗi. Mẫu 3.250 agent: khoảng cách BFS 4 hướng luôn ≥ cột octile của MovingAI, đúng như lý thuyết |
 | Manifest dev | **Xong**: `data/manifest/manifest_dev.csv`, gồm 95 instance |
 | Manifest test | **Xong, đã freeze** ngày 19/11: `data/manifest/manifest_test.csv`, 450 instance (3 map × 6 mức × 25), SHA-1 `ad71c90315b0436e9f7db80df4c081affee9e2f9`. Mức k chọn chỉ từ pilot dev (`configs/benchmark.json`) |
@@ -37,6 +37,7 @@ Kết quả build và test hiện tại:
 
 - C++ (MSVC 19.44, `/W4`): 15 nhóm test, 341 phép kiểm tra, đều pass.
 - Python: 10 test, đều pass.
+- Kiểm tra độc lập (04–10/12): lời giải random-32-32-20 kịch bản 1, k = 25 của First và Cardinal-first được validator TV4 (`scripts/audit.py --paths-format tv1`) xác nhận hợp lệ, SOC 528, makespan 48; đã xuất sang PlanViz bằng `scripts/planviz.py`.
 - Oracle CBS (`test_cbs_oracle`): 332 instance có nghiệm khớp optimum, 68 vô nghiệm, 0 lỗi.
 
 ---
