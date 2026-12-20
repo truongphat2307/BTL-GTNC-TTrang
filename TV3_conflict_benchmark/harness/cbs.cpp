@@ -308,7 +308,7 @@ CbsResult solve_cbs(const Instance& inst, const CbsOptions& opt) {
                 return *slot;
             };
             auto classify = [&](const Conflict& cf) { return classify_with_mdds(cf, get_mdd(cf.a1), get_mdd(cf.a2)); };
-            return select_conflict(cur_paths, opt.policy, classify, &r.sel);
+            return select_conflict(cur_paths, opt.policy, classify, &r.sel, opt.cardinal_early_stop);
         });
 
         if (!c) {  // node đầu tiên không còn conflict khi pop theo cost tăng dần => tối ưu

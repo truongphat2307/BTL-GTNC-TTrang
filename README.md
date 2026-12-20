@@ -83,7 +83,7 @@ chương trình:
 | Chương trình | Dùng để |
 |---|---|
 | `cbs_tv3` | Giải một bài MAPF bằng CBS với chính sách chọn conflict tùy chọn |
-| `test_conflict` | 341 phép kiểm tra cho bộ phát hiện conflict, MDD và phép thử cardinal |
+| `test_conflict` | 1842 phép kiểm tra cho bộ phát hiện conflict, MDD và phép thử cardinal |
 | `test_cbs_oracle` | So CBS với lời giải tối ưu của oracle trên 400 bài nhỏ |
 | `root_stats` | Thống kê nút gốc của CBS trên bài thật |
 
@@ -145,8 +145,18 @@ Kết quả mong đợi: `solved`, SOC 413, khoảng 130 nút CT. Các tham số
 | `--timeout <giây>` | Giới hạn thời gian; khi hết giờ vẫn trả cận dưới hợp lệ |
 | `--output <file.json>` | Kết quả theo bộ khóa JSON chung của nhóm (`status`, `soc`, `hl_expanded`, `runtime_s`, …) |
 | `--paths <file>` | Ghi đường đi của từng agent, dùng cho validator và PlanViz |
+| `--cardinal-scan full\|early` | Chỉ dùng với `cardinal`. `full` (mặc định, như thí nghiệm) phân loại mọi conflict; `early` dừng ở conflict cardinal đầu tiên, chọn ra đúng conflict đó (thử nghiệm, xem ghi chú dưới) |
 
 Trên Linux/macOS bỏ `.exe` và dùng `./build/cbs_tv3`.
+
+*Ghi chú về `--cardinal-scan early`.* `mapf-cbs-core` dừng ở conflict cardinal đầu tiên
+thay vì phân loại hết. Hai cách luôn chọn cùng một conflict (test `cardinal_early_matches_full`
+kiểm trên 500 bộ đường ngẫu nhiên), nên cây CT giống hệt. Tuy vậy, khi dừng sớm, MDD của
+các agent chưa được xét không được dựng ở nút cha; hai nút con kế thừa cache rỗng rồi mỗi
+bên tự dựng lại. Đo trên 10 bài Cardinal-first chạy lâu nhất của tập test (timeout 60 giây),
+ở 7 bài cả hai chế độ cùng giải, `early` giảm 44% số lần phân loại và khoảng 19% tổng thời
+gian nhưng dựng nhiều MDD hơn 23%; một bài `full` giải được trong 47 giây còn `early` hết
+giờ. Mức lợi không ổn định nên mặc định giữ cách phân loại hết như thí nghiệm.
 
 ## 8. Chạy lại thí nghiệm
 

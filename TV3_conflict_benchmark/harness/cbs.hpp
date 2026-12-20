@@ -21,6 +21,7 @@ struct CbsOptions {
     double timeout_s = 60.0;
     long long max_generated = 20'000'000;  // chặn trên số CT node (bảo vệ RAM)
     double max_memory_mb = 6000;           // ước lượng bộ nhớ của CT, vượt thì dừng "memout"
+    bool cardinal_early_stop = false;      // Cardinal-first: dừng ở conflict cardinal đầu tiên (thử nghiệm)
 };
 
 struct CbsResult {

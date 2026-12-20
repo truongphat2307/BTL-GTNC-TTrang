@@ -103,7 +103,8 @@ std::string to_string(Cardinality c) {
 }
 
 std::optional<Conflict> select_conflict(const std::vector<Path>& paths, ConflictPolicy policy,
-                                        const CardinalityFn& classify, SelectionStats* stats) {
+                                        const CardinalityFn& classify, SelectionStats* stats,
+                                        bool early_stop) {
     const int k = static_cast<int>(paths.size());
 
     if (policy == ConflictPolicy::First) {
@@ -136,25 +137,36 @@ std::optional<Conflict> select_conflict(const std::vector<Path>& paths, Conflict
 
     // CardinalFirst
     if (!classify) throw std::invalid_argument("select_conflict: CardinalFirst cần hàm classify");
-    const std::vector<Conflict> all = detect_all(paths);
-    if (stats) stats->conflicts_seen += static_cast<long long>(all.size());
-
     std::optional<Conflict> best;
     int best_rank = 3;
-    for (const Conflict& c : all) {
-        const Cardinality card = classify(c);
-        const int rank = card == Cardinality::Cardinal ? 0 : card == Cardinality::SemiCardinal ? 1 : 2;
-        if (stats) {
-            stats->classified += 1;
-            if (rank == 0) stats->cardinal++;
-            else if (rank == 1) stats->semi++;
-            else stats->non++;
-        }
-        if (!best || rank < best_rank || (rank == best_rank && earlier(c, *best))) {
-            best = c;
-            best_rank = rank;
-        }
-    }
+    // Duyệt đúng theo thứ tự earlier() (t, i, j; mỗi (i, j, t) có tối đa một conflict).
+    // Conflict tốt nhất theo (rank, earlier) vì vậy là conflict đầu tiên đạt rank nhỏ nhất.
+    // Mặc định phân loại hết để có đủ thống kê và để MDD dựng ở nút cha được nút con dùng chung.
+    // early_stop = true dừng ngay ở conflict cardinal đầu tiên; conflict chọn ra không đổi.
+    int T = 0;
+    for (const auto& p : paths) T = std::max(T, static_cast<int>(p.size()));
+    for (int t = 0; t < T; ++t)
+        for (int i = 0; i < k; ++i)
+            for (int j = i + 1; j < k; ++j) {
+                const Path &p1 = at(paths, i), &p2 = at(paths, j);
+                if (p1.empty() || p2.empty() || t >= horizon(p1, p2)) continue;
+                auto c = conflict_at(p1, p2, i, j, t);
+                if (!c) continue;
+                const Cardinality card = classify(*c);
+                const int rank = card == Cardinality::Cardinal ? 0 : card == Cardinality::SemiCardinal ? 1 : 2;
+                if (stats) {
+                    stats->conflicts_seen += 1;
+                    stats->classified += 1;
+                    if (rank == 0) stats->cardinal++;
+                    else if (rank == 1) stats->semi++;
+                    else stats->non++;
+                }
+                if (rank < best_rank) {
+                    best = c;
+                    best_rank = rank;
+                    if (rank == 0 && early_stop) return best;
+                }
+            }
     return best;
 }
 

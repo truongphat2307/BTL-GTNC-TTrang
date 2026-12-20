@@ -70,8 +70,13 @@ struct SelectionStats {
 
 // Hàm hook mà CBS của TV1 gọi ở mỗi CT node.
 // CardinalFirst bắt buộc truyền classify (xem mdd.hpp: MddCardinality).
+// Với CardinalFirst, mặc định phân loại mọi conflict (cách chạy của thí nghiệm). Nếu
+// early_stop = true thì dừng ở conflict cardinal đầu tiên theo earlier(): conflict được
+// chọn giống hệt, nhưng MDD của các agent phía sau chưa được dựng ở nút cha nên hai nút
+// con phải dựng riêng; lợi ích đo được không ổn định (xem README).
 std::optional<Conflict> select_conflict(const std::vector<Path>& paths, ConflictPolicy policy,
                                         const CardinalityFn& classify = {},
-                                        SelectionStats* stats = nullptr);
+                                        SelectionStats* stats = nullptr,
+                                        bool early_stop = false);
 
 }  // namespace mapf

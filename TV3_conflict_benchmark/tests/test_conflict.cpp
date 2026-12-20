@@ -186,6 +186,43 @@ static void test_cardinal_first_prefers_cardinal() {
     CHECK(st.classified >= 2 && st.cardinal >= 1);
 }
 
+static void test_cardinal_early_matches_full() {
+    // Dừng sớm ở cardinal đầu tiên phải chọn đúng conflict như khi phân loại hết,
+    // và đúng bằng min theo (rank, earlier) trên detect_all.
+    unsigned s = 777;
+    auto rnd = [&]() { s = s * 1103515245u + 12345u; return (s >> 16) & 0x7fff; };
+    int fewer = 0;
+    for (int trial = 0; trial < 500; ++trial) {
+        std::vector<Path> p(6);
+        for (auto& path : p) {
+            const int len = 1 + static_cast<int>(rnd() % 7);
+            for (int t = 0; t < len; ++t) path.push_back(static_cast<int>(rnd() % 6));
+        }
+        const unsigned salt = rnd();
+        auto classify = [salt](const Conflict& c) {
+            const unsigned h = static_cast<unsigned>(c.a1 * 31 + c.a2 * 17 + c.t * 7 + c.v1 * 3) ^ salt;
+            return h % 5 == 0 ? Cardinality::Cardinal : h % 5 < 3 ? Cardinality::SemiCardinal : Cardinality::NonCardinal;
+        };
+        auto rank = [&](const Conflict& c) {
+            const Cardinality k = classify(c);
+            return k == Cardinality::Cardinal ? 0 : k == Cardinality::SemiCardinal ? 1 : 2;
+        };
+        SelectionStats se, sf;
+        auto early = select_conflict(p, ConflictPolicy::CardinalFirst, classify, &se, true);
+        auto full = select_conflict(p, ConflictPolicy::CardinalFirst, classify, &sf);
+        auto all = detect_all(p);
+        CHECK(sf.classified == static_cast<long long>(all.size()));
+        CHECK(se.classified <= sf.classified);
+        if (se.classified < sf.classified) ++fewer;
+        if (all.empty()) { CHECK(!early && !full); continue; }
+        Conflict best = all[0];
+        for (auto& c : all)
+            if (rank(c) < rank(best) || (rank(c) == rank(best) && earlier(c, best))) best = c;
+        CHECK(early && full && *early == best && *full == best);
+    }
+    CHECK(fewer > 0);  // bộ test phải có ca dừng sớm thật sự
+}
+
 // ----------------------------------------------------------------- I/O
 static void test_read_instance() {
     Instance inst = read_instance(g_data_dir + "/tiny.inst");
@@ -222,6 +259,7 @@ int main(int argc, char** argv) {
         {"mdd_constraints", test_mdd_constraints},
         {"cardinal_classification", test_cardinal_classification},
         {"cardinal_first_prefers_cardinal", test_cardinal_first_prefers_cardinal},
+        {"cardinal_early_matches_full", test_cardinal_early_matches_full},
         {"read_instance", test_read_instance},
         {"path_cost", test_path_cost},
     };

@@ -1,6 +1,8 @@
 // cbs_tv3: executable của CBS harness, theo giao diện chung của nhóm (mapf-cbs-core, docs/mapf-spec.md):
 //   cbs_tv3 --map X.map --scen X.scen --agents k --solver cbs --conflict first|earliest|cardinal
 //           --timeout 60 --output out.json [--w 1 --seed 0] [--paths out.txt]
+//           [--cardinal-scan full|early]  (mặc định full: phân loại mọi conflict như thí nghiệm;
+//                                          early: dừng ở conflict cardinal đầu tiên, thử nghiệm)
 // Vẫn nhận kiểu cũ --instance X.inst (manifest của TV3) để chạy lại các kết quả đã có.
 // --w và --seed được nhận để khớp giao diện; CBS tối ưu và tất định nên không dùng.
 //
@@ -59,6 +61,11 @@ int main(int argc, char** argv) {
         if (!p) throw std::runtime_error("--conflict không hợp lệ: " + policy_name);
         if (arg.count("--solver") && arg["--solver"] != "cbs") throw std::runtime_error("harness chỉ hỗ trợ --solver cbs");
         opt.policy = *p;
+        if (arg.count("--cardinal-scan")) {
+            const std::string scan = arg["--cardinal-scan"];
+            if (scan != "early" && scan != "full") throw std::runtime_error("--cardinal-scan phải là early hoặc full");
+            opt.cardinal_early_stop = scan == "early";
+        }
         inst = movingai ? read_movingai_scen(arg["--map"], arg["--scen"], std::stoi(arg["--agents"]))
                         : read_instance(arg["--instance"]);
         r = solve_cbs(inst, opt);
@@ -91,6 +98,7 @@ int main(int argc, char** argv) {
        << ",\"scen\":\"" << esc(movingai ? arg["--scen"] : arg["--instance"]) << "\""
        << ",\"agents\":" << inst.agents.size() << ",\"solver\":\"cbs\",\"w\":1"
        << ",\"conflict_policy\":\"" << esc(policy_name) << "\",\"timeout_s\":" << opt.timeout_s
+       << ",\"cardinal_scan\":\"" << (opt.cardinal_early_stop ? "early" : "full") << "\""
        << ",\"status\":\"" << status << "\",\"error\":\"" << esc(error) << "\""
        << ",\"validity\":\"" << validity << "\",\"valid_msg\":\"" << esc(valid_msg) << "\"";
     if (solved) js << ",\"soc\":" << r.cost << ",\"makespan\":" << makespan;
