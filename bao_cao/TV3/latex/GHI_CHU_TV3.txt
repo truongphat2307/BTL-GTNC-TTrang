@@ -1,0 +1,62 @@
+PHẦN TV3: PHÁT HIỆN VÀ CHỌN XUNG ĐỘT (FIRST, EARLIEST, CARDINAL-FIRST), MDD, THÍ NGHIỆM SO SÁNH CHÍNH SÁCH
+
+Thư mục này tổ chức giống phần TV1 để ghép vào Dissertation.tex.
+
+    BAO_CAO_TV3.tex       bản riêng của phần TV3, biên dịch được độc lập
+    xem_truoc_TV3.pdf     bản xem trước của BAO_CAO_TV3.tex
+    chapters/             nội dung từng chương, dùng cho cả bản riêng và báo cáo chung
+    tv3_*.pdf             12 hình
+    nguon-hinh/           script Python vẽ lại các hình từ dữ liệu thô
+
+File xem_truoc_TV3.pdf được biên dịch từ BAO_CAO_TV3.tex bằng pdfLaTeX (MiKTeX 25.12). Đã biên dịch thử khi ghép với các chương của TV1: không lỗi, không trùng nhãn. Chỉ còn eq:gap (Chap3_TV1 dùng) chưa có, vì công thức này nằm ở chương chung không kèm trong thư mục TV1.
+
+1. Cách ghép phần TV3
+
+Chép các file trong chapters/ vào thư mục chapters/ và 12 file tv3_*.pdf vào thư mục gốc, cạnh Dissertation.tex. Sau đó thêm các dòng sau.
+
+Dissertation.tex, ngay SAU \input{chapters/TV1_preamble}:
+    \input{chapters/TV3_preamble}
+Dissertation.tex, ngay trước \end{thebibliography}:
+    \input{chapters/TV3_refs}
+Dissertation.tex, ngay trước \end{document}, nếu nhóm có phần phụ lục:
+    \input{chapters/PhuLuc_TV3}
+Chap2.tex, cuối file, sau Chap2_TV1:
+    \input{chapters/Chap2_TV3}
+Chap3.tex, ngay sau \input{chapters/Chap3_TV1}:
+    \input{chapters/Chap3_TV3}
+Chap4.tex, cuối file, sau Chap4_TV1:
+    \input{chapters/Chap4_TV3}
+Chap5.tex, cuối file, sau Chap5_TV1:
+    \input{chapters/Chap5_TV3}
+Chap6.tex, ngay sau \input{chapters/Chap6_TV1}, trước \section{Thảo luận và hướng phát triển}:
+    \input{chapters/Chap6_TV3}
+Chap6.tex, cuối file, sau ThaoLuan_TV1:
+    \input{chapters/ThaoLuan_TV3}
+Chap7.tex, cuối file, sau Chap7_TV1:
+    \input{chapters/Chap7_TV3}
+
+Không chép BAO_CAO_TV3.tex vào báo cáo chung.
+
+2. Gói, nhãn và tài liệu tham khảo
+
+TV3_preamble.tex dùng cùng các gói với TV1 (amsthm, algorithm2e, placeins) và bỏ qua những gì TV1_preamble đã khai báo. Lệnh mới duy nhất là \lienket, dùng để trỏ đến hai mục của TV1 (sec:tv1-cbs và sec:tv1-verify). Mọi nhãn của TV3 bắt đầu bằng sec:tv3-, fig:tv3-, tab:tv3-, alg:tv3-, lem:tv3- nên không trùng với các phần khác.
+
+TV3_refs.tex thêm ba tài liệu: kornhauser, yuarxiv và icts. Các khóa stern, yu, cbs, icbs, movingai dùng lại của template.
+
+3. Những chỗ cần lưu ý khi tổng hợp
+
+a) TV1 và TV3 cùng đo ba chính sách trên 450 instance nhưng dùng hai chương trình và hai máy khác nhau. TV1 có 860 cấu hình giải được, TV3 có 827. Cả 827 cấu hình của TV3 đều nằm trong 860 cấu hình của TV1, với SOC và số nút trùng nhau. Mục "Kiểm chứng kết quả so sánh chính sách" đã giải thích điểm này, nên không cần sửa số liệu của bên nào.
+
+b) [Gợi ý] Mục CBS của TV1 có một đoạn mô tả ngắn ba chính sách, và mục MDD của TV1 có định nghĩa ba loại xung đột. Phần TV3 trình bày chi tiết hơn. Có thể giữ cả hai và thêm câu "xem chi tiết ở Mục~\ref{sec:tv3-policies}" vào đoạn của TV1.
+
+c) [Gợi ý] Phần CG và WDG của TV1 dùng khái niệm cardinal. Nếu muốn định nghĩa đầy đủ xuất hiện trước, có thể đặt Chap3_TV3 trước mục "Mở rộng: heuristic CG và WDG cho tầng cao".
+
+d) PhuLuc_TV3.tex có đoạn khai báo sử dụng công cụ AI của riêng phần TV3. Nếu nhóm viết một khai báo chung thì gộp đoạn này vào.
+
+4. Dữ liệu của các hình và bảng
+
+Số liệu lấy từ BTL-GTNC-TTrang/TV3_conflict_benchmark, thư mục results/ (ablation_test.jsonl, report/*.csv và demo/). Vẽ lại hình bằng lệnh:
+
+    python nguon-hinh/ve_hinh_tv3.py <đường dẫn tới TV3_conflict_benchmark> .
+
+Số liệu của bảng so sánh phân loại hết và dừng sớm lấy từ một lần đo riêng trên 10 instance, đã ghi trong README của BTL-GTNC-TTrang.

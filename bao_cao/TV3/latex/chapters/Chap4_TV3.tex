@@ -1,0 +1,51 @@
+% !TeX root = ../Dissertation.tex
+\subsection{Độ phức tạp của bước chọn xung đột}
+\label{sec:tv3-complexity}
+Gọi $k$ là số tác tử, $H$ là thời điểm kết thúc muộn nhất trong các đường đang xét và $m$ là số xung đột của nút. Bảng~\ref{tab:tv3-complexity} liệt kê chi phí trong trường hợp xấu nhất của từng thao tác tại một nút CT.
+
+\begin{table}[!htb]
+\centering\small\setlength{\belowcaptionskip}{5pt}
+\caption{Chi phí xấu nhất của các thao tác liên quan đến xung đột tại một nút CT}
+\label{tab:tv3-complexity}
+\begin{tabular}{lll}
+\toprule
+Thao tác & Thời gian & Bộ nhớ thêm\\
+\midrule
+Kiểm tra một cặp tác tử & $O(H)$ & $O(1)$\\
+Chọn theo First hoặc Earliest & $O(k^2H)$ & $O(1)$\\
+Liệt kê mọi xung đột & $O(k^2H)$ & $O(m)$\\
+Dựng một MDD & $O(|V|H)$ & $O(|V|H)$\\
+Phân loại một xung đột khi đã có MDD & $O(1)$ & $O(1)$\\
+Chọn theo Cardinal-first, cần dựng $q$ MDD & $O(k^2H+q|V|H)$ & $O(m+q|V|H)$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+First và Earliest có cùng cận xấu nhất nhưng thường dừng sớm, vì ở những nút có nhiều xung đột, xung đột đầu tiên được tìm thấy sau khi xét một phần nhỏ dữ liệu. Cardinal-first luôn phải duyệt hết các cặp. Giá trị $q$ phụ thuộc vào số MDD đã có sẵn. Nút gốc phải dựng tối đa $k$ MDD, còn ở nút con chỉ có một tác tử đổi đường, nên chương trình cho nút con dùng lại MDD của nút cha và chỉ xóa MDD của tác tử này. Trong thực nghiệm, mỗi nút trung bình chỉ dựng khoảng 1,04 MDD.
+
+Như vậy, mỗi nút của Cardinal-first tốn nhiều thời gian hơn nút của hai chính sách còn lại. Chính sách này chỉ có lợi khi số nút giảm đủ nhiều để bù phần chi phí đó. Điều này được kiểm tra bằng thực nghiệm ở Mục~\ref{sec:tv3-tree} và Mục~\ref{sec:tv3-cost}.
+
+\paragraph{Dừng sớm khi phân loại.}
+Khi các xung đột được xét theo thứ tự $(t,i,j)$, xung đột cardinal đầu tiên gặp được cũng là xung đột mà Cardinal-first sẽ chọn. Vì vậy, có thể dừng ngay tại đó mà không cần phân loại các xung đột còn lại. Cách làm này không thay đổi cây ràng buộc nhưng có một mặt trái. MDD của những tác tử chưa được xét sẽ không được dựng ở nút cha, và nếu cần đến, cả hai nút con phải dựng riêng. Do đó số lần phân loại giảm nhưng số MDD có thể tăng. Mục~\ref{sec:tv3-early} trình bày kết quả so sánh hai cách.
+
+\subsection{Cài đặt và kiểm thử phần chọn xung đột}
+\label{sec:tv3-impl}
+Phần phát hiện, phân loại và chọn xung đột được viết bằng C++17 dưới dạng thư viện \texttt{mapf\_conflict}. Chương trình tích hợp \texttt{group\_solver} gọi trực tiếp thư viện này. Để đo riêng ảnh hưởng của chính sách, thư viện còn đi kèm một chương trình CBS nhỏ là \texttt{cbs\_tv3}, có cùng giao diện dòng lệnh và định dạng kết quả với các chương trình khác của nhóm. Trong \texttt{cbs\_tv3}, OPEN được sắp theo chi phí, sau đó theo số cặp tác tử đang xung đột và thứ tự sinh. Trước khi được trả về, mỗi lời giải đều được kiểm tra lại về tính hợp lệ của từng bước đi, các xung đột còn sót và giá trị SOC. Các công cụ đọc dữ liệu, chạy benchmark và phân tích thống kê được viết bằng Python.
+
+Bảng~\ref{tab:tv3-tests} tóm tắt các bộ kiểm thử. Bộ đối chiếu với lời giải tối ưu dùng thuật toán Dijkstra trên không gian trạng thái chung của mọi tác tử, nên không dùng lại phần nào của CBS.
+
+\begin{table}[!htb]
+\centering\small\setlength{\belowcaptionskip}{5pt}
+\caption{Các bộ kiểm thử của phần chọn xung đột và công cụ benchmark}
+\label{tab:tv3-tests}
+\begin{tabular}{p{3.0cm}p{7.5cm}p{4.1cm}}
+\toprule
+Bộ kiểm thử & Nội dung & Kết quả\\
+\midrule
+\texttt{test\_conflict} & Hai loại xung đột, đi nối đuôi, tác tử đã dừng ở đích, ba chính sách, MDD, phân loại, so sánh phân loại hết và dừng sớm & 1.842 phép kiểm tra đều đạt\\
+\texttt{test\_cbs\_oracle} & 400 instance ngẫu nhiên từ $3\times3$ đến $5\times5$ với hai hoặc ba tác tử, đối chiếu cả ba chính sách với Dijkstra & {\raggedright 332 instance có lời giải, 68 vô nghiệm; không có kết quả sai, một instance hết thời gian\par}\\
+\texttt{test\_tools} & Đọc dữ liệu, sinh manifest, chạy tiếp khi bị ngắt, xử lý timeout và lỗi & 10 kiểm thử đều đạt\\
+Dữ liệu MovingAI & Đọc 33 bản đồ và 1.650 file scenario & Không có lỗi\\
+\bottomrule
+\end{tabular}
+\end{table}

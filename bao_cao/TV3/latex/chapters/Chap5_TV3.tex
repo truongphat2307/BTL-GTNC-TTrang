@@ -1,0 +1,43 @@
+% !TeX root = ../Dissertation.tex
+\subsection{Thiết lập thí nghiệm so sánh chính sách chọn xung đột}
+\label{sec:tv3-setup}
+Thí nghiệm này đo ảnh hưởng của riêng chính sách chọn xung đột. Ba cấu hình First, Earliest và Cardinal-first dùng cùng chương trình \texttt{cbs\_tv3}, cùng low-level search và cùng cách sắp xếp OPEN. Hình~\ref{fig:tv3-pipeline} mô tả các bước từ dữ liệu gốc đến kết quả.
+
+\begin{figure}[!htb]
+\centering\includegraphics[width=.96\linewidth]{tv3_pipeline.pdf}
+\caption{Quy trình thực nghiệm so sánh ba chính sách chọn xung đột. Bước kiểm tra bằng validator độc lập và mô phỏng được áp dụng cho lời giải minh họa ở Mục~\ref{sec:tv3-demo}.}
+\label{fig:tv3-pipeline}
+\end{figure}
+
+\paragraph{Dữ liệu.}
+Thí nghiệm dùng ba bản đồ của MovingAI \cite{movingai} có cấu trúc khác nhau (Hình~\ref{fig:tv3-maps}). Bản đồ ngẫu nhiên có vật cản rải đều, mê cung gồm các hành lang hẹp, còn bản đồ kho gồm các dãy kệ song song. Mỗi bản đồ có sáu mức tác tử, mỗi mức gồm 25 scenario, tạo thành 450 instance (Bảng~\ref{tab:tv3-levels}). Instance có $k$ tác tử được lấy từ $k$ dòng đầu của file scenario.
+
+\begin{figure}[!htb]
+\centering\includegraphics[width=\linewidth]{tv3_maps.pdf}
+\caption{Ba bản đồ dùng trong thực nghiệm. Ô tối là vật cản.}
+\label{fig:tv3-maps}
+\end{figure}
+
+\begin{table}[!htb]
+\centering\small\setlength{\belowcaptionskip}{5pt}
+\caption{Các mức tác tử trong thực nghiệm}
+\label{tab:tv3-levels}
+\begin{tabular}{lll}
+\toprule
+Bản đồ & Tên trong MovingAI & Số tác tử $k$\\
+\midrule
+Ngẫu nhiên & \texttt{random-32-32-20} & 10, 20, 25, 30, 35, 40\\
+Mê cung & \texttt{maze-32-32-2} & 5, 7, 9, 11, 13, 15\\
+Kho & \texttt{warehouse-10-20-10-2-1} & 20, 35, 50, 60, 70, 80\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Chọn mức tác tử.}
+Dữ liệu được chia thành hai tập không giao nhau để việc chọn mức tác tử không dựa trên kết quả chính thức. Tập phát triển gồm các scenario \emph{even} từ 1 đến 5 và chỉ dùng cho 285 lần chạy thử với giới hạn 15 giây. Từ kết quả chạy thử, sáu mức của mỗi bản đồ được chọn sao cho mức thấp nhất được cả ba chính sách giải hết, còn ở mức cao nhất First giải được không quá 20\%. Tập kiểm tra gồm các scenario \emph{random} từ 1 đến 25. Danh sách instance của tập này được lưu cùng mã băm SHA-1 trước khi chạy và không thay đổi sau đó.
+
+\paragraph{Cách chạy.}
+Mỗi cấu hình được giới hạn 60 giây, tổng cộng 1.350 lần chạy. Ba chính sách được chạy liên tiếp trên cùng một instance, và thứ tự của chúng được xoay vòng giữa các instance để giảm ảnh hưởng của nhiệt độ máy và bộ nhớ đệm. Thí nghiệm chạy ba tiến trình song song trên máy Intel Core i7-1165G7 (4 nhân, 15,8~GB RAM), hệ điều hành Windows 11, với bản Release biên dịch bằng MSVC 19.44. Mỗi lần chạy ghi lại trạng thái, SOC, lower bound, số nút CT đã mở rộng, số xung đột từng loại, số MDD đã dựng và thời gian của từng bước.
+
+\paragraph{Phương pháp thống kê.}
+Các mức tác tử của cùng một scenario không độc lập với nhau, vì instance có 30 tác tử chứa toàn bộ instance có 25 tác tử. Nếu coi 450 instance là 450 mẫu độc lập, giá trị $p$ sẽ nhỏ hơn thực tế. Vì vậy, đơn vị so sánh chính là scenario, gồm 75 scenario trên ba bản đồ. Với mỗi cặp chính sách, kiểm định Wilcoxon ghép cặp được áp dụng cho số mức tác tử giải được của từng scenario và cho tổng số nút CT trên những mức mà cả hai chính sách cùng giải được. Ngoài ra, ở từng mức tác tử của mỗi bản đồ, 25 scenario là độc lập nên tỷ lệ giải được được so sánh bằng kiểm định McNemar chính xác. Các giá trị $p$ được hiệu chỉnh bằng phương pháp Holm.

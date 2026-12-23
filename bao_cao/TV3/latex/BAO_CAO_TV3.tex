@@ -1,0 +1,79 @@
+\documentclass[12pt,a4paper]{article}
+\usepackage[utf8]{vietnam}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{amsmath,amssymb,booktabs,graphicx}
+\usepackage[unicode,hidelinks]{hyperref}
+\setlength{\parskip}{5pt}
+\setlength{\emergencystretch}{2em}
+\renewcommand{\contentsname}{Mục lục}
+% Gói vietnam đặt lại tên này khi bắt đầu tài liệu nên phải đổi ở AtBeginDocument.
+\AtBeginDocument{\renewcommand{\refname}{Tài liệu tham khảo}}
+\renewcommand{\figurename}{Hình}
+\renewcommand{\tablename}{Bảng}
+% Bản riêng không có các mục của TV1 nên chỉ in phần chữ của \lienket.
+\newcommand{\lienket}[2]{#2}
+\input{chapters/TV3_preamble}
+\title{Phát hiện và chọn xung đột\\trong Conflict-Based Search}
+\author{Báo cáo phần TV3, Chủ đề 9: Multi-Agent Path Finding\\[4pt] Tạ Trường Phát, MSHV 2670349}
+\date{Tháng 12 năm 2026}
+\begin{document}
+\maketitle
+
+\section*{Tóm tắt}
+Conflict-Based Search (CBS) giải tối ưu bài toán Multi-Agent Path Finding bằng cách tách dần các xung đột giữa đường đi của các tác tử. Khi một nút có nhiều xung đột, thứ tự tách không ảnh hưởng đến tính tối ưu nhưng quyết định kích thước cây ràng buộc. Báo cáo trình bày cách phát hiện xung đột và ba chính sách chọn xung đột là First, Earliest và Cardinal-first. Với Cardinal-first, điều kiện phân loại xung đột bằng Multi-valued Decision Diagram được chứng minh cho mô hình trong đó tác tử vẫn chiếm ô đích sau khi dừng. Ba chính sách được so sánh trên 450 instance từ ba bản đồ của MovingAI với giới hạn 60 giây. Cardinal-first giải được 349 instance, trong khi First và Earliest mỗi chính sách giải được 239. Trên 225 instance mà cả ba chính sách đều giải được, Cardinal-first giảm số nút phải mở rộng 24 lần so với First và 37 lần so với Earliest.
+
+\textbf{Từ khóa.} MAPF, CBS, chọn xung đột, MDD, cardinal, MovingAI.
+
+\clearpage
+\tableofcontents
+\clearpage
+
+\section{Giới thiệu}
+Multi-Agent Path Finding (MAPF) yêu cầu tìm đường cho nhiều tác tử cùng di chuyển trên một đồ thị mà không va chạm nhau \cite{stern}. Bài toán xuất hiện trong điều phối robot kho hàng, xe tự hành và trò chơi điện tử. Conflict-Based Search (CBS) là một thuật toán giải tối ưu bài toán này \cite{cbs}. Thuật toán tìm đường riêng cho từng tác tử, sau đó sửa dần các xung đột bằng cách thêm ràng buộc.
+
+Ở mỗi bước, CBS chọn một xung đột và tạo hai nút con. Thuật toán gốc không quy định nên chọn xung đột nào. Đề bài nêu ưu tiên xung đột là một trong các kỹ thuật thiết kế cần phân tích, và đây là nội dung chính của phần báo cáo này. Các phần tiếp theo lần lượt trình bày mô hình và độ khó của bài toán, cách phát hiện và chọn xung đột, độ phức tạp và cài đặt, phương pháp thực nghiệm, kết quả, thảo luận và kết luận.
+
+Tài liệu gồm các phần do TV3 viết cho báo cáo chung của nhóm. Lõi CBS, ECBS và các công cụ kiểm chứng nghiệm được trình bày trong phần của các thành viên khác, nên ở đây chỉ nhắc lại những khái niệm cần thiết.
+
+\section{Mô hình và công trình liên quan}
+Cho đồ thị lưới $G=(V,E)$ gồm các ô trống và cạnh kề theo bốn hướng. Tác tử $i$ xuất phát tại $s_i$ và cần đến đích $g_i$. Đường đi của tác tử là hàm $p_i(t)$ với $p_i(0)=s_i$. Ở mỗi bước, tác tử đi sang ô kề hoặc đứng yên. Gọi $T_i$ là thời điểm tác tử về đích lần cuối; từ thời điểm này tác tử đứng yên và vẫn chiếm ô $g_i$. Mục tiêu là tối thiểu hóa tổng chi phí $\sum_i T_i$, gọi là sum of costs (SOC).
+
+Hai tác tử có vertex conflict khi cùng ở một ô tại một thời điểm, và có edge conflict khi đổi chỗ cho nhau qua một cạnh trong cùng một bước. Để loại bỏ xung đột, CBS dùng vertex constraint $(i,v,t)$, cấm tác tử $i$ ở ô $v$ tại thời điểm $t$, và edge constraint $(i,u,v,t)$, cấm tác tử $i$ đi từ $u$ sang $v$ và đến nơi tại thời điểm $t$.
+
+CBS duyệt một cây ràng buộc (Constraint Tree, CT). Mỗi nút chứa một tập ràng buộc, đường đi ngắn nhất của từng tác tử thỏa các ràng buộc đó và tổng chi phí của các đường. Thuật toán luôn lấy ra nút có chi phí nhỏ nhất. Nếu nút không còn xung đột, các đường đi của nút là lời giải tối ưu. Nếu còn, CBS tách nút theo một xung đột, mỗi nút con thêm một ràng buộc cho một trong hai tác tử. Vì mọi lời giải hợp lệ đều thỏa ít nhất một trong hai ràng buộc này, không có lời giải nào bị mất dù xung đột được chọn theo cách nào.
+\input{chapters/Chap2_TV3}
+
+\section{Phát hiện và chọn xung đột}
+\input{chapters/Chap3_TV3}
+
+\section{Độ phức tạp và cài đặt}
+\input{chapters/Chap4_TV3}
+
+\section{Phương pháp thực nghiệm}
+\input{chapters/Chap5_TV3}
+
+\section{Kết quả}
+\input{chapters/Chap6_TV3}
+
+\section{Thảo luận và hướng phát triển}
+\input{chapters/ThaoLuan_TV3}
+
+\section{Kết luận}
+\input{chapters/Chap7_TV3}
+
+\clearpage
+\addcontentsline{toc}{section}{Tài liệu tham khảo}
+\begin{thebibliography}{99}
+\bibitem{stern} R. Stern và cộng sự. \emph{Multi-Agent Pathfinding: Definitions, Variants, and Benchmarks}. SoCS, 2019. \url{https://arxiv.org/abs/1906.08291}.
+\bibitem{yu} J. Yu và S. M. LaValle. \emph{Structure and Intractability of Optimal Multi-Robot Path Planning on Graphs}. AAAI, 2013. \url{https://doi.org/10.1609/aaai.v27i1.8541}.
+\bibitem{cbs} G. Sharon, R. Stern, A. Felner và N. R. Sturtevant. \emph{Conflict-based search for optimal multi-agent pathfinding}. Artificial Intelligence, 219, 2015. \url{https://doi.org/10.1016/j.artint.2014.11.006}.
+\bibitem{icbs} E. Boyarski và cộng sự. \emph{ICBS: Improved Conflict-Based Search Algorithm for Multi-Agent Pathfinding}. IJCAI, 2015. \url{https://ijcai.org/proceedings/2015/0110.pdf}.
+\bibitem{movingai} Moving AI Lab. \emph{Multi-Agent Pathfinding Benchmarks}. \url{https://movingai.com/benchmarks/mapf.html}.
+\input{chapters/TV3_refs}
+\end{thebibliography}
+
+\clearpage
+\section*{Phụ lục}
+\addcontentsline{toc}{section}{Phụ lục}
+\input{chapters/PhuLuc_TV3}
+\end{document}

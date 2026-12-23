@@ -1,0 +1,16 @@
+% Gói và lệnh cần cho các file *_TV3.tex.
+% Trong Dissertation.tex, đặt \input{chapters/TV3_preamble} ngay sau \input{chapters/TV1_preamble}.
+% Những gì TV1_preamble đã khai báo thì được bỏ qua, không khai báo lại.
+\makeatletter
+\@ifpackageloaded{amsthm}{}{\usepackage{amsthm}}
+\@ifpackageloaded{placeins}{}{\usepackage{placeins}}
+\@ifpackageloaded{algorithm2e}{}{\usepackage[ruled,vlined,linesnumbered]{algorithm2e}}
+\@ifundefined{lemma}{\newtheorem{lemma}{Bổ đề}}{}
+\makeatother
+\AtBeginDocument{\renewcommand{\proofname}{Chứng minh}}
+\SetAlgorithmName{Thuật toán}{thuật toán}{Danh sách thuật toán}
+\SetKwInput{KwIn}{Đầu vào}
+\SetKwInput{KwOut}{Đầu ra}
+\DontPrintSemicolon
+% \lienket{nhãn}{chữ}: trong báo cáo chung in "chữ (Mục x.y)", trong bản riêng của TV3 chỉ in "chữ".
+\providecommand{\lienket}[2]{#2 (Mục~\ref{#1})}

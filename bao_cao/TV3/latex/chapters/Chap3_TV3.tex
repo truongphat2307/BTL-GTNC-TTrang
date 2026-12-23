@@ -1,0 +1,143 @@
+% !TeX root = ../Dissertation.tex
+\subsection{Phát hiện xung đột}
+\label{sec:tv3-detect}
+Bước chọn xung đột nhận vào các đường đi của một nút CT và trả về một xung đột để tách, hoặc kết luận rằng nút không còn xung đột. Mỗi xung đột được biểu diễn bằng bộ $(i,j,\mathit{type},u,v,t)$ với $i<j$. Vị trí của tác tử $i$ tại thời điểm $t$ được tính bằng
+\begin{equation}
+\mathrm{loc}_i(t)=p_i(\min(t,T_i)),
+\label{eq:tv3-loc}
+\end{equation}
+nên tác tử đã dừng vẫn chiếm ô đích của mình. Bảng~\ref{tab:tv3-conflicts} nêu điều kiện của hai loại xung đột và cặp ràng buộc được sinh ra khi tách.
+
+\begin{table}[!htb]
+\centering\small\setlength{\belowcaptionskip}{5pt}
+\caption{Điều kiện xảy ra xung đột và ràng buộc của hai nút con}
+\label{tab:tv3-conflicts}
+\begin{tabular}{llll}
+\toprule
+Loại & Điều kiện & Ràng buộc cho $i$ & Ràng buộc cho $j$\\
+\midrule
+Vertex conflict & $\mathrm{loc}_i(t)=\mathrm{loc}_j(t)=v$ & $(i,v,t)$ & $(j,v,t)$\\
+Edge conflict & $\mathrm{loc}_i(t-1)=\mathrm{loc}_j(t)=u$, & $(i,u,v,t)$ & $(j,v,u,t)$\\
+ & $\mathrm{loc}_i(t)=\mathrm{loc}_j(t-1)=v$, $u\neq v$ & & \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Với mỗi cặp tác tử, chương trình chỉ cần xét các thời điểm $0\le t\le\max(T_i,T_j)$. Sau thời điểm này cả hai tác tử đều đứng yên ở hai ô đích khác nhau, nên không thể xuất hiện vertex conflict mới, còn edge conflict đòi hỏi cả hai tác tử cùng di chuyển. Điều kiện $u\ne v$ loại bỏ trường hợp hai tác tử đứng yên. Trường hợp một tác tử đi vào ô mà tác tử khác vừa rời khỏi cũng không bị báo nhầm, vì khi đó hai tác tử không đổi chỗ cho nhau.
+
+\subsection{Ba chính sách chọn xung đột}
+\label{sec:tv3-policies}
+Ba chính sách First, Earliest và Cardinal-first khác nhau ở thứ tự ưu tiên giữa các xung đột (Bảng~\ref{tab:tv3-policies}). First và Earliest chỉ dựa vào vị trí của xung đột trong tập đường đi, nên có thể dừng ngay khi gặp xung đột đầu tiên theo thứ tự duyệt. Cardinal-first xét thêm ảnh hưởng của xung đột đến chi phí. Chính sách này liệt kê mọi xung đột, phân loại từng xung đột bằng MDD, sau đó chọn theo thứ tự cardinal, semi-cardinal, non-cardinal. Thuật toán~\ref{alg:tv3-select} trình bày cả ba chính sách.
+
+\begin{table}[!htb]
+\centering\small\setlength{\belowcaptionskip}{5pt}
+\caption{Quy tắc của ba chính sách chọn xung đột}
+\label{tab:tv3-policies}
+\begin{tabular}{lll}
+\toprule
+Chính sách & Khóa so sánh, chọn giá trị nhỏ nhất & Khi dừng duyệt\\
+\midrule
+First & $(i,j,t)$ & Gặp xung đột đầu tiên\\
+Earliest & $(t,i,j)$ & Gặp xung đột đầu tiên\\
+Cardinal-first & $(r,t,i,j)$ với $r=0,1,2$ theo loại & Sau khi xét mọi xung đột\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{algorithm}[!htb]
+\caption{Chọn xung đột tại một nút CT}
+\label{alg:tv3-select}
+\KwIn{Các đường đi $p_1,\ldots,p_k$ của nút và chính sách $P$}
+\KwOut{Một xung đột, hoặc kết luận nút không có xung đột}
+\If{$P$ là First}{
+  \ForEach{cặp $(i,j)$ với $i<j$, theo thứ tự chỉ số}{
+    \lIf{cặp $(i,j)$ có xung đột}{\Return xung đột sớm nhất của cặp}
+  }
+  \Return không có xung đột\;
+}
+\If{$P$ là Earliest}{
+  \For{$t\leftarrow 0$ \KwTo $\max_i T_i$}{
+    \ForEach{cặp $(i,j)$ với $i<j$, theo thứ tự chỉ số}{
+      \lIf{cặp $(i,j)$ có xung đột tại $t$}{\Return xung đột đó}
+    }
+  }
+  \Return không có xung đột\;
+}
+$\mathit{best}\leftarrow$ rỗng\;
+\ForEach{xung đột $c$ của mọi cặp tác tử}{
+  $r(c)\leftarrow 0$, $1$ hoặc $2$ nếu $c$ là cardinal, semi-cardinal hoặc non-cardinal\;
+  \lIf{$\mathit{best}$ rỗng hoặc $c$ có khóa $(r,t,i,j)$ nhỏ hơn $\mathit{best}$}{$\mathit{best}\leftarrow c$}
+}
+\Return $\mathit{best}$\;
+\end{algorithm}
+
+Khi hai xung đột có cùng khóa, vertex conflict được chọn trước edge conflict, sau đó xét đến chỉ số ô. Nhờ quy tắc phá hòa cố định này, cùng một đầu vào luôn sinh ra cùng một cây ràng buộc. Số nút CT vì vậy không phụ thuộc vào máy chạy và được dùng làm thước đo chính trong phần thực nghiệm.
+
+\paragraph{Ví dụ.}
+Hình~\ref{fig:tv3-mdd}a là một instance có hai tác tử. Ở nút gốc, hai đường đi gặp nhau tại ô $u$ ở thời điểm 2 và tại ô $v$ ở thời điểm 3. Theo MDD ở Hình~\ref{fig:tv3-mdd}b, cả hai tác tử đều có đường tối ưu khác không qua $u$ tại $t=2$, nên xung đột thứ nhất là non-cardinal. Ngược lại, mọi đường tối ưu của cả hai tác tử đều qua $v$ tại $t=3$, nên xung đột thứ hai là cardinal.
+
+\begin{figure}[!htb]
+\centering\includegraphics[width=.96\linewidth]{tv3_mdd.pdf}
+\caption{Một instance có hai xung đột ở nút gốc. Ô tô đậm là vật cản, $s_i$ và $g_i$ là vị trí xuất phát và đích của $a_i$, trong đó $g_2$ trùng với ô $v$. Các lớp của MDD ứng với $t=0,1,2,\ldots$; vòng đỏ đánh dấu lớp chỉ có một ô tại thời điểm xảy ra xung đột.}
+\label{fig:tv3-mdd}
+\end{figure}
+
+Hình~\ref{fig:tv3-trees} so sánh hai cây ràng buộc thu được. First và Earliest đều chọn xung đột xảy ra trước, tức là xung đột tại $(u,2)$. Cả hai nút con vẫn có chi phí 7, và CBS phải tách thêm ba nút có cùng chi phí này trước khi đến các nút có chi phí 8. Cardinal-first chọn xung đột tại $(v,3)$ nên chi phí tăng từ 7 lên 8 ngay sau lần tách đầu tiên, và một trong hai nút con đã là lời giải tối ưu.
+
+\begin{figure}[!htb]
+\centering\includegraphics[width=.96\linewidth]{tv3_trees.pdf}
+\caption{Cây ràng buộc của instance ở Hình~\ref{fig:tv3-mdd}. Mỗi nút ghi chi phí, và với nút được tách thì ghi thêm loại của xung đột được chọn. Nhãn trên cạnh là ràng buộc được thêm. Nút viền đậm là lời giải được trả về. Số nút trong hình trùng với kết quả chạy chương trình.}
+\label{fig:tv3-trees}
+\end{figure}
+
+\subsection{Phân loại xung đột bằng MDD}
+\label{sec:tv3-mdd}
+Xét tác tử $i$ có đường đi tối ưu với chi phí $c$ dưới tập ràng buộc $\mathcal C_i$ của nút. Ký hiệu $L_t$ là lớp thứ $t$ của MDD, gồm những ô mà tác tử có thể đứng tại thời điểm $t$ trên ít nhất một đường đi hợp lệ có chi phí $c$. Thuật toán~\ref{alg:tv3-mdd} dựng các lớp này bằng hai lượt duyệt. Lượt tiến bắt đầu từ ô xuất phát và loại những ô không thể đến đích kịp thời điểm $c$ dựa trên khoảng cách tĩnh $d(\cdot,g_i)$. Lượt lùi chỉ giữ lại những ô có đường đi tiếp đến đích.
+
+\begin{algorithm}[!htb]
+\caption{Dựng MDD cho tác tử $i$ với chi phí $c$}
+\label{alg:tv3-mdd}
+\KwIn{Đồ thị $G$, khoảng cách $d(\cdot,g_i)$, chi phí $c$ và tập ràng buộc $\mathcal C_i$}
+\KwOut{Các lớp $L_0,\ldots,L_c$}
+$F_0\leftarrow\{s_i\}$\;
+\For{$t\leftarrow 1$ \KwTo $c$}{
+  $F_t\leftarrow$ các ô $v$ đến được từ một ô của $F_{t-1}$, không vi phạm $\mathcal C_i$ và có $d(v,g_i)\le c-t$\;
+}
+$L_c\leftarrow F_c\cap\{g_i\}$\;
+\For{$t\leftarrow c-1$ \KwTo $0$}{
+  $L_t\leftarrow$ các ô $u\in F_t$ có bước đi không vi phạm $\mathcal C_i$ đến một ô của $L_{t+1}$\;
+}
+\Return $L_0,\ldots,L_c$\;
+\end{algorithm}
+
+Một tác tử được gọi là \emph{bị ép} tại một xung đột nếu ràng buộc tương ứng làm chi phí tối ưu của tác tử đó tăng. Xung đột là cardinal nếu cả hai tác tử bị ép, semi-cardinal nếu chỉ một tác tử bị ép và non-cardinal nếu không tác tử nào bị ép. Bổ đề sau cho phép kiểm tra điều kiện này trực tiếp trên MDD.
+
+\FloatBarrier
+\begin{lemma}
+\label{lem:tv3-forced}
+Giả sử đường đi hiện tại của tác tử $i$ là tối ưu dưới $\mathcal C_i$ và có chi phí $c$.
+\begin{itemize}
+\item[(a)] Vertex constraint $(i,v,t)$ làm chi phí của $i$ tăng khi và chỉ khi $t\le c$ và $L_t=\{v\}$, hoặc $t>c$ và $v=g_i$.
+\item[(b)] Edge constraint $(i,u,v,t)$ với $t\le c$ và $u\ne v$ làm chi phí của $i$ tăng khi và chỉ khi $L_{t-1}=\{u\}$ và $L_t=\{v\}$.
+\end{itemize}
+\end{lemma}
+\begin{proof}
+Vì $c$ là chi phí nhỏ nhất dưới $\mathcal C_i$, chi phí tăng khi và chỉ khi ràng buộc mới loại bỏ mọi đường đi có chi phí $c$.
+
+(a) Xét $t\le c$. Nếu $L_t=\{v\}$ thì mọi đường chi phí $c$ đều ở $v$ tại thời điểm $t$ nên đều bị loại. Nếu $L_t$ chứa một ô $w\ne v$ thì theo định nghĩa của MDD có một đường chi phí $c$ ở $w$ tại thời điểm $t$, và đường này vẫn hợp lệ. Xét $t>c$. Mọi đường chi phí $c$ đều đã dừng ở $g_i$, nên chúng bị loại khi và chỉ khi $v=g_i$.
+
+(b) Nếu $L_{t-1}=\{u\}$ và $L_t=\{v\}$ thì mọi đường chi phí $c$ đều đi từ $u$ sang $v$ và đến nơi tại thời điểm $t$, nên đều bị loại. Ngược lại, nếu một trong hai lớp chứa một ô khác thì có một đường chi phí $c$ đi qua ô đó. Đường này không dùng cạnh $(u,v)$ tại thời điểm $t$ nên vẫn hợp lệ.
+\end{proof}
+
+Từ Bổ đề~\ref{lem:tv3-forced}, khi đã có MDD, mỗi xung đột được phân loại trong thời gian $O(1)$ bằng cách kiểm tra kích thước của một hoặc hai lớp. Nếu xung đột được chọn là cardinal, cả hai nút con đều có chi phí lớn hơn nút cha. Tính chất này giải thích vì sao Cardinal-first giúp lower bound tăng sớm. Tính tối ưu của CBS không bị ảnh hưởng, vì phần chứng minh ở \lienket{sec:tv1-cbs}{phần trình bày CBS} đúng với mọi cách chọn xung đột.
+
+\paragraph{Xung đột tại đích.}
+Trường hợp $t>c$ trong Bổ đề~\ref{lem:tv3-forced} xuất phát từ quy ước tác tử vẫn chiếm ô đích sau khi dừng. Trong Hình~\ref{fig:tv3-goal}, $a_1$ dừng ở $g_1$ từ thời điểm 2, còn $a_2$ phải đi qua ô này tại thời điểm 4. MDD của $a_1$ chỉ có các lớp từ 0 đến 2 nên không chứa thông tin về thời điểm 4. Tuy vậy, ràng buộc $(1,g_1,4)$ vẫn buộc $a_1$ phải kết thúc muộn hơn, và xung đột này là cardinal. Nếu chỉ kiểm tra các lớp có trong MDD, xung đột sẽ bị xếp nhầm thành semi-cardinal.
+
+\begin{figure}[!htb]
+\centering\includegraphics[width=.93\linewidth]{tv3_goal.pdf}
+\caption{Xung đột tại đích xảy ra sau khi $a_1$ đã dừng. Trục tung của (b) là thứ tự các ô trên hành lang, tính từ trái sang và bắt đầu từ 0. Tại $t=0$, $a_1$ ở ngoài hành lang nên không được vẽ.}
+\label{fig:tv3-goal}
+\end{figure}
+
+Bổ đề~\ref{lem:tv3-forced} yêu cầu đường đi hiện tại phải tối ưu. Điều kiện này luôn đúng trong CBS, nhưng không còn đúng trong ECBS vì low-level search của ECBS có thể trả về đường dài hơn đường ngắn nhất. Do đó, không thể áp dụng nguyên phép phân loại này cho ECBS.

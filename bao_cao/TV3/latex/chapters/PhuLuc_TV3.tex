@@ -1,0 +1,17 @@
+% !TeX root = ../Dissertation.tex
+\subsection*{Tái lập thí nghiệm so sánh chính sách chọn xung đột}
+Mã nguồn và dữ liệu nằm trong repo \path{BTL-GTNC-TTrang} (commit \texttt{556ee44}), thư mục \path{TV3_conflict_benchmark}. Các lệnh dưới đây được chạy trong thư mục này trên Windows. Lệnh thứ ba bỏ qua những lần chạy đã có trong file kết quả, vì vậy cần đổi tên file ở tham số \texttt{-{}-out} nếu muốn đo lại từ đầu.
+\begin{verbatim}
+build.bat
+python tools/fetch_movingai.py
+python tools/run_benchmark.py
+    --manifest data/manifest/manifest_test.csv
+    --solvers configs/solvers_ablation.json --exe build/cbs_tv3
+    --out results/ablation_test.jsonl --timeout 60 --workers 3
+python tools/ablation_report.py
+    --results results/ablation_test.jsonl --out-dir results/report
+\end{verbatim}
+Các lệnh dài được ngắt dòng để vừa khổ giấy, khi chạy cần viết trên một dòng. Số nút CT và SOC khi chạy lại sẽ trùng với báo cáo trên những instance giải được, còn runtime phụ thuộc vào máy. Các hình được vẽ lại bằng script \path{nguon-hinh/ve_hinh_tv3.py}.
+
+\subsection*{Khai báo sử dụng công cụ AI trong phần TV3}
+Mã nguồn, bộ kiểm thử, hình vẽ và bản nháp của phần này được thực hiện với sự hỗ trợ của trợ lý AI Claude (Anthropic). Người thực hiện chịu trách nhiệm kiểm tra mã nguồn, số liệu, tài liệu tham khảo và toàn bộ nội dung được trình bày.

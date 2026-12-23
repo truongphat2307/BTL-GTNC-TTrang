@@ -1,0 +1,138 @@
+% !TeX root = ../Dissertation.tex
+\subsection{Kiểm chứng kết quả so sánh chính sách}
+\label{sec:tv3-verify}
+Trong 1.350 lần chạy, 827 lần tìm được lời giải và 523 lần dừng do hết thời gian. Không có lần chạy nào gặp lỗi hoặc trả về lời giải không qua được bước kiểm tra của chương trình, và bộ nhớ lớn nhất ghi nhận được là 595~MB. Hai kết quả sau phù hợp với tính chất mọi chính sách đều giữ tính tối ưu của CBS. Trên 253 instance được ít nhất hai chính sách giải, SOC của các chính sách luôn bằng nhau. Ngoài ra, có 220 lần chạy hết thời gian trên những instance đã biết SOC tối ưu nhờ chính sách khác, và lower bound trả về trong cả 220 lần đều không vượt quá giá trị này.
+
+Kết quả còn được đối chiếu với chương trình \texttt{mapf\_solver} của \lienket{sec:tv1-verify}{phần lõi CBS}, trong đó low-level search, cách dựng MDD và bước chọn xung đột được cài đặt riêng nhưng dùng cùng quy tắc phá hòa. Hai chương trình chạy trên cùng 450 instance với cùng giới hạn 60 giây. Cả 827 cấu hình mà \texttt{cbs\_tv3} giải được cũng được \texttt{mapf\_solver} giải, với SOC và số nút CT trùng khớp hoàn toàn. Chương trình \texttt{mapf\_solver} chạy trên máy nhanh hơn nên giải thêm được 33 cấu hình. Vì vậy, số instance giải được trong phần này thấp hơn một chút so với số liệu ở phần lõi CBS, trong khi số nút trên các cấu hình chung thì như nhau.
+
+\subsection{Số instance giải được theo chính sách}
+\label{sec:tv3-solved}
+Hình~\ref{fig:tv3-success} cho thấy tỷ lệ giải được theo số tác tử. Ở mức thấp nhất, ba chính sách gần như không khác nhau. Khi số tác tử tăng, đường của First và Earliest cùng giảm nhanh và gần như trùng nhau, còn đường của Cardinal-first giảm chậm hơn. Trên bản đồ ngẫu nhiên với 35 tác tử, Cardinal-first giải được 21 trong 25 instance, trong khi mỗi chính sách còn lại chỉ giải được 4. Trên bản đồ kho với 60 tác tử, Cardinal-first giải được 10 instance, còn hai chính sách kia không giải được instance nào.
+
+\begin{figure}[!htb]
+\centering\includegraphics[width=\linewidth]{tv3_success.pdf}
+\caption{Tỷ lệ giải được trong 60 giây trên 25 scenario của mỗi mức tác tử. Trên bản đồ ngẫu nhiên từ 25 tác tử trở lên, First và Earliest có cùng tỷ lệ nên hai đường chồng lên nhau.}
+\label{fig:tv3-success}
+\end{figure}
+
+Tính trên cả 450 instance, Cardinal-first giải được 349, còn First và Earliest mỗi chính sách giải được 239. Mọi instance mà First hoặc Earliest giải được thì Cardinal-first cũng giải được. Hình~\ref{fig:tv3-cactus} biểu diễn số instance giải được khi thay đổi giới hạn thời gian. Với giới hạn 1 giây, Cardinal-first đã giải được 301 instance, nhiều hơn số instance mà hai chính sách còn lại giải được sau 60 giây. Khi giới hạn tăng từ 10 lên 60 giây, First chỉ giải thêm được 14 instance và Earliest giải thêm được 15. Do đó, tăng thời gian chạy ở mức này không bù được khác biệt giữa các chính sách.
+
+\begin{figure}[!htb]
+\centering\includegraphics[width=.72\linewidth]{tv3_cactus.pdf}
+\caption{Số instance giải được theo giới hạn thời gian, trục hoành dùng thang log}
+\label{fig:tv3-cactus}
+\end{figure}
+
+Bảng~\ref{tab:tv3-solved} tổng hợp kết quả theo scenario. Cardinal-first giải được nhiều mức tác tử hơn Earliest ở 52 scenario và bằng Earliest ở 23 scenario còn lại. Khác biệt có ý nghĩa thống kê trên từng bản đồ và trên toàn bộ dữ liệu. So với First, Cardinal-first cũng tốt hơn ở 52 scenario và bằng ở 23 scenario ($p=7{,}1\times10^{-9}$ sau hiệu chỉnh). Ngược lại, First tốt hơn Earliest ở 11 scenario, kém hơn ở 13 scenario và bằng nhau ở 51 scenario ($p=0{,}96$ trước hiệu chỉnh). Dữ liệu vì vậy chưa cho thấy việc chọn xung đột sớm nhất có lợi hơn chọn theo thứ tự cặp.
+
+\begin{table}[!htb]
+\centering\small\setlength{\belowcaptionskip}{5pt}
+\caption{Số instance giải được và kết quả so sánh Cardinal-first với Earliest theo scenario. Cột cuối là giá trị $p$ của kiểm định Wilcoxon sau hiệu chỉnh Holm.}
+\label{tab:tv3-solved}
+\begin{tabular}{lrrrrrrr}
+\toprule
+ & & \multicolumn{3}{c}{Số instance giải được} & \multicolumn{2}{c}{Số scenario} & \\
+\cmidrule(lr){3-5}\cmidrule(lr){6-7}
+Bản đồ & Tổng & First & Earliest & Cardinal & Cardinal hơn & Bằng nhau & $p$\\
+\midrule
+Ngẫu nhiên & 150 & 81 & 82 & 132 & 21 & 4 & $1{,}1\times10^{-3}$\\
+Mê cung & 150 & 116 & 117 & 141 & 14 & 11 & $1{,}0\times10^{-2}$\\
+Kho & 150 & 42 & 40 & 76 & 17 & 8 & $4{,}6\times10^{-3}$\\
+\midrule
+Tổng & 450 & 239 & 239 & 349 & 52 & 23 & $7{,}1\times10^{-9}$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Kiểm định McNemar trên từng mức tác tử cho kết quả cùng chiều nhưng ít trường hợp đạt mức ý nghĩa hơn, vì mỗi mức chỉ có 25 scenario. Sau hiệu chỉnh Holm cho 54 kiểm định, có 7 kiểm định cho $p<0{,}05$. Cả 7 đều nghiêng về Cardinal-first, gồm hai phép so sánh với First và Earliest trên bản đồ ngẫu nhiên ở 30, 35 và 40 tác tử, cùng phép so sánh với Earliest trên bản đồ kho ở 50 tác tử.
+
+\subsection{Kích thước cây ràng buộc}
+\label{sec:tv3-tree}
+Hình~\ref{fig:tv3-scatter} so sánh số nút CT trên từng instance mà Cardinal-first giải được. Với những instance dễ, chỉ cần khoảng mười nút, các điểm nằm sát đường chéo và ba chính sách tương đương nhau. Khi First hoặc Earliest cần nhiều nút hơn, các điểm nằm thấp dần so với đường chéo, nghĩa là Cardinal-first càng tiết kiệm nhiều nút. Dải xám bên phải gồm 124 instance mà First hoặc Earliest hết thời gian. Trong số này, có 35 instance được Cardinal-first giải với chưa đến 100 nút.
+
+\begin{figure}[!htb]
+\centering\includegraphics[width=\linewidth]{tv3_scatter.pdf}
+\caption{Số nút CT đã mở rộng của Cardinal-first so với First và Earliest trên từng instance, cả hai trục dùng thang log. Điểm nằm dưới đường chéo ứng với instance mà Cardinal-first cần ít nút hơn. Các điểm trong dải xám được dàn ngẫu nhiên theo phương ngang để dễ quan sát.}
+\label{fig:tv3-scatter}
+\end{figure}
+
+Bảng~\ref{tab:tv3-nodes} trình bày tổng số nút và tổng runtime trên 225 instance mà cả ba chính sách đều giải được. Cardinal-first mở rộng ít hơn First 24 lần và ít hơn Earliest 37 lần. Runtime giảm ít hơn số nút, khoảng 9 lần so với First và 12 lần so với Earliest, vì mỗi nút của Cardinal-first tốn nhiều thời gian hơn. Mức giảm này chủ yếu đến từ các instance khó. Trên 74 instance mà Earliest cần từ 100 nút trở lên, median của tỷ số giữa số nút của Earliest và của Cardinal-first là 33,8, còn trên cả 225 instance median chỉ là 1,4.
+
+\begin{table}[!htb]
+\centering\small\setlength{\belowcaptionskip}{5pt}
+\caption{Tổng số nút CT và tổng runtime trên 225 instance mà cả ba chính sách đều giải được}
+\label{tab:tv3-nodes}
+\begin{tabular}{lrrrr}
+\toprule
+Chính sách & Số nút CT & So với Cardinal-first & Runtime (giây) & So với Cardinal-first\\
+\midrule
+First & 627.791 & 24,3 lần & 272,4 & 9,1 lần\\
+Earliest & 948.381 & 36,7 lần & 367,4 & 12,2 lần\\
+Cardinal-first & 25.812 & 1 & 30,0 & 1\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Khi cộng số nút theo scenario, Cardinal-first cần ít nút hơn Earliest ở 63 scenario và nhiều hơn ở 1 scenario ($p=1{,}3\times10^{-10}$ sau hiệu chỉnh). So với First, con số tương ứng là 60 và 3 ($p=7{,}4\times10^{-10}$). Xét riêng từng bản đồ, trường hợp duy nhất chưa đạt mức ý nghĩa là so sánh với First trên bản đồ kho ($p=0{,}22$), do First giải được ít instance trên bản đồ này. Cardinal-first không phải lúc nào cũng tạo cây nhỏ hơn. Trong 225 instance chung, có 12 instance mà chính sách này mở rộng nhiều nút hơn First và 6 instance nhiều nút hơn Earliest.
+
+\subsection{Chi phí của Cardinal-first}
+\label{sec:tv3-cost}
+Hình~\ref{fig:tv3-profile} cho thấy runtime được phân bổ như thế nào giữa các bước. Với First và Earliest, bước chọn xung đột chiếm từ 28,6\% đến 44,5\%. Với Cardinal-first, tỷ lệ này là 60,6\% ở các lần giải được và 75,1\% ở các lần hết thời gian, vì chính sách này phải liệt kê mọi xung đột và dựng thêm MDD. Đây là bước cần được ưu tiên nếu muốn tối ưu phần cài đặt.
+
+\begin{figure}[!htb]
+\centering\includegraphics[width=\linewidth]{tv3_profile.pdf}
+\caption{Phân bổ runtime theo từng bước, tính trên tổng runtime của các lần chạy dài hơn 0,05 giây}
+\label{fig:tv3-profile}
+\end{figure}
+
+Phần chi phí này được dùng để tìm ra một số lượng nhỏ xung đột có ích. Trong các lần giải được, Cardinal-first đã phân loại 10,8 triệu xung đột, trong đó chỉ 7,8\% là cardinal, còn 58,5\% là non-cardinal (Hình~\ref{fig:tv3-types}). Tỷ lệ cardinal cao nhất là 9,5\% trên mê cung, nơi các tác tử có ít đường thay thế, và thấp nhất là 4,8\% trên bản đồ kho. Với tỷ lệ như vậy, một chính sách không xét đến chi phí sẽ thường chọn phải xung đột không làm tăng lower bound.
+
+\begin{figure}[!htb]
+\centering\includegraphics[width=.86\linewidth]{tv3_types.pdf}
+\caption{Tỷ lệ các loại xung đột mà Cardinal-first đã phân loại trong 349 lần giải được. Hai ô không ghi số ứng với 6,0\% trên bản đồ ngẫu nhiên và 4,8\% trên bản đồ kho.}
+\label{fig:tv3-types}
+\end{figure}
+
+\paragraph{Đối chiếu với độ phức tạp lý thuyết.}
+Số nút CT có thể tăng theo hàm mũ, nên đại lượng phù hợp để so với Bảng~\ref{tab:tv3-complexity} là thời gian trung bình cho mỗi nút. Hình~\ref{fig:tv3-loglog} biểu diễn đại lượng này trên thang log--log, tính từ các lần chạy có ít nhất 50 nút. Trên bản đồ ngẫu nhiên và bản đồ kho, độ dốc khớp được nằm trong khoảng từ 0,90 đến 1,60, tức là thời gian mỗi nút tăng gần tuyến tính đến hơi nhanh hơn tuyến tính theo $k$. Kết quả này thấp hơn cận xấu nhất $O(k^2H)$. Với First và Earliest, nguyên nhân là phép duyệt thường dừng sớm. Với Cardinal-first, việc dựng MDD chỉ cần làm lại cho tác tử vừa đổi đường nên không tăng theo $k^2$. Trên mê cung, độ dốc chỉ từ $-0{,}07$ đến 0,52, nhưng các mức tác tử ở đây quá gần nhau để kết luận về xu hướng.
+
+\begin{figure}[!htb]
+\centering\includegraphics[width=\linewidth]{tv3_loglog.pdf}
+\caption{Median thời gian xử lý mỗi nút CT theo số tác tử, thang log--log. Đường đứt nét là đường tham chiếu tăng tuyến tính theo $k$.}
+\label{fig:tv3-loglog}
+\end{figure}
+
+Trên bản đồ kho với 80 tác tử, mỗi nút của Cardinal-first mất khoảng 7,7~ms, gấp 3,5 lần First. Tuy nhiên, chi phí này vẫn được bù lại vì số nút giảm nhiều hơn, thể hiện qua tổng runtime ở Bảng~\ref{tab:tv3-nodes}.
+
+\subsection{So sánh phân loại hết và dừng sớm}
+\label{sec:tv3-early}
+Phần này đánh giá cách dừng sớm đã nêu ở Mục~\ref{sec:tv3-complexity}. Mười instance có runtime dài nhất trong số các instance Cardinal-first giải được ở thí nghiệm chính được chạy lại bằng cả hai cách, với cùng giới hạn 60 giây. Có 7 instance được cả hai cách giải, và trên các instance này hai cách mở rộng đúng cùng số nút, tổng cộng 122.664 nút. Bảng~\ref{tab:tv3-early} trình bày kết quả.
+
+\begin{table}[!htb]
+\centering\small\setlength{\belowcaptionskip}{5pt}
+\caption{So sánh hai cách phân loại trên 7 instance mà cả hai cùng giải được}
+\label{tab:tv3-early}
+\begin{tabular}{lrrr}
+\toprule
+Đại lượng & Phân loại hết & Dừng sớm & Thay đổi\\
+\midrule
+Số nút CT đã mở rộng & 122.664 & 122.664 & 0\%\\
+Số lần phân loại & 3.055.497 & 1.703.352 & $-44$\%\\
+Số MDD đã dựng & 132.140 & 162.238 & $+23$\%\\
+Thời gian chọn xung đột (giây) & 88,7 & 71,0 & $-20$\%\\
+Tổng runtime (giây) & 162,1 & 131,7 & $-19$\%\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Dừng sớm giảm 44\% số lần phân loại nhưng làm tăng 23\% số MDD, đúng với phân tích ở phần độ phức tạp. Tổng runtime giảm 19\%, nhưng phần lớn mức giảm đến từ một instance trên mê cung, từ 45,4 xuống 22,9 giây. Ở hai instance khác, cách dừng sớm lại chậm hơn. Trong ba instance không được tính vào bảng, có một instance mà cách phân loại hết giải được sau 47,2 giây còn cách dừng sớm hết thời gian. Mỗi cấu hình chỉ được đo một lần, nên các số liệu này chưa đủ để kết luận cách nào nhanh hơn. Chương trình vì vậy giữ cách phân loại hết làm mặc định và cung cấp dừng sớm như một tùy chọn.
+
+\subsection{Mô phỏng một lời giải}
+\label{sec:tv3-demo}
+Để quan sát trực tiếp một lời giải, instance trên bản đồ ngẫu nhiên với scenario 1 và 25 tác tử được giải bằng First và Cardinal-first, sau đó xuất đường đi để kiểm tra và mô phỏng. Solution validator độc lập xác nhận cả hai lời giải đều hợp lệ, có cùng SOC là 528 và cùng makespan là 48. First mở rộng 18.232 nút trong khi Cardinal-first chỉ cần 1.332 nút. Hình~\ref{fig:tv3-demo} vẽ vị trí các tác tử tại ba thời điểm trong lời giải của Cardinal-first. Cùng tập đường đi này có thể được xem dưới dạng chuyển động bằng công cụ PlanViz.
+
+\begin{figure}[!htb]
+\centering\includegraphics[width=\linewidth]{tv3_demo.pdf}
+\caption{Lời giải của Cardinal-first cho 25 tác tử trên bản đồ ngẫu nhiên. Chấm tròn xanh dương là tác tử đang di chuyển, ô vuông là đích của tác tử đó, đường mảnh là phần đường còn lại và chấm tròn xanh lá là tác tử đã dừng ở đích.}
+\label{fig:tv3-demo}
+\end{figure}

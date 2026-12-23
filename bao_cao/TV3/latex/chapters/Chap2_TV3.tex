@@ -1,0 +1,19 @@
+% !TeX root = ../Dissertation.tex
+\subsection{Độ khó của bài toán}
+\label{sec:tv3-hard}
+Độ khó của MAPF phụ thuộc vào yêu cầu đặt ra cho lời giải. Nếu chỉ cần một lời giải hợp lệ bất kỳ, bài toán có thể giải được trong thời gian đa thức. Với bài toán di chuyển các viên sỏi trên đồ thị có $n$ đỉnh, Kornhauser, Miller và Spirakis đã chỉ ra rằng việc quyết định có lời giải hay không là đa thức, và khi có lời giải thì $O(n^3)$ bước di chuyển là đủ \cite{kornhauser}.
+
+Khi yêu cầu lời giải tối ưu, bài toán trở nên khó hơn nhiều. Yu và LaValle xét mô hình cấm hai tác tử ở cùng một đỉnh hoặc đổi chỗ qua cùng một cạnh, tức là cùng hai loại xung đột với mô hình của báo cáo, và chứng minh rằng việc tìm lời giải tối ưu là NP-hard \cite{yu}. Trong bản mở rộng, hai tác giả chứng minh bằng phép rút gọn từ 3SAT rằng bài toán quyết định ứng với tổng thời gian đến đích và với makespan đều là NP-complete \cite{yuarxiv}. Tổng thời gian đến đích chính là SOC, vì vậy không có thuật toán đa thức nào giải tối ưu bài toán đang xét, trừ khi P = NP.
+
+Các phép rút gọn trên sử dụng những đồ thị được dựng riêng, không phải lưới bốn hướng. Do đó, báo cáo chỉ khẳng định tính NP-hard trên đồ thị tổng quát. Dù vậy, độ khó cũng thể hiện trên những bản đồ rất nhỏ. Trong quá trình kiểm thử, nhóm gặp một lưới $3\times4$ với ba tác tử có chi phí ở nút gốc là 5 nhưng SOC tối ưu là 21. Sau 5 giây, CBS đã mở rộng hơn 14.000 nút mà chưa tìm được lời giải.
+
+\subsection{Các nghiên cứu về chọn xung đột}
+\label{sec:tv3-related}
+Trong CBS gốc, khi một nút có nhiều xung đột, thuật toán được phép chọn bất kỳ xung đột nào để tách \cite{cbs}. Lựa chọn này không ảnh hưởng đến tính tối ưu nhưng ảnh hưởng lớn đến kích thước cây ràng buộc. ICBS là công trình đầu tiên khai thác điểm này một cách có hệ thống \cite{icbs}. Thuật toán chia xung đột thành ba loại cardinal, semi-cardinal và non-cardinal theo số nút con có chi phí tăng, sau đó ưu tiên tách xung đột cardinal. Để phân loại, ICBS dùng cấu trúc Multi-valued Decision Diagram (MDD), vốn được giới thiệu trong thuật toán ICTS \cite{icts}.
+
+Phần này của báo cáo kế thừa cách phân loại của ICBS và tập trung vào ba việc. Thứ nhất, ba chính sách chọn xung đột được cài đặt trong cùng một khung CBS để chỉ khác nhau ở đúng bước chọn. Thứ hai, điều kiện nhận biết xung đột cardinal được phát biểu và chứng minh lại cho mô hình trong đó tác tử tiếp tục chiếm ô đích sau khi dừng. Thứ ba, hiệu quả của các chính sách được đo trên benchmark chuẩn và được đánh giá bằng kiểm định thống kê. Thực nghiệm được thiết kế để trả lời ba câu hỏi sau:
+\begin{enumerate}
+\item Cardinal-first có giải được nhiều instance hơn First và Earliest trong cùng giới hạn thời gian hay không?
+\item Chọn xung đột xảy ra sớm nhất có tốt hơn chọn theo thứ tự cặp tác tử hay không?
+\item Chi phí dựng MDD có được bù lại nhờ cây ràng buộc nhỏ hơn hay không?
+\end{enumerate}

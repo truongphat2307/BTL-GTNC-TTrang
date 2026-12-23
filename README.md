@@ -33,7 +33,8 @@ chạy lại thí nghiệm và mô phỏng lời giải bằng PlanViz.
 | `TV3_conflict_benchmark/data/manifest/` | Tập dev và tập test đã khóa (kèm mã băm SHA-1) |
 | `TV3_conflict_benchmark/results/` | Kết quả thô (`*.jsonl`), bảng và hình (`report/`), bài minh họa (`demo/`) |
 | `TV3_conflict_benchmark/docs/HUONG_DAN_TV3.md` | Ghi chú chi tiết về thiết kế và cách ghép với nhóm |
-| `bao_cao/TV3/` | Báo cáo phần TV3 (PDF và Word) |
+| `bao_cao/TV3/latex/` | Báo cáo phần TV3 bản LaTeX, dùng để ghép vào báo cáo chung (đọc nhanh: `xem_truoc_TV3.pdf`, cách ghép: `GHI_CHU_TV3.txt`) |
+| `bao_cao/TV3/` | Bản tiểu luận trước đó (PDF và Word) |
 
 Các lệnh từ mục 4 trở đi đều chạy trong thư mục `TV3_conflict_benchmark`, trừ khi ghi khác.
 
