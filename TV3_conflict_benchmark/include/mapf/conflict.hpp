@@ -40,6 +40,10 @@ bool earlier(const Conflict& a, const Conflict& b);
 // Conflict sớm nhất (theo earlier) giữa hai path, hoặc nullopt.
 std::optional<Conflict> first_conflict_between(const Path& p1, const Path& p2, int a1, int a2);
 
+// Gọi emit cho mọi conflict giữa hai path (a1 < a2), theo thời điểm tăng dần.
+void append_conflicts_between(const Path& p1, const Path& p2, int a1, int a2,
+                              const std::function<void(const Conflict&)>& emit);
+
 // Tất cả conflict của mọi cặp agent, mọi timestep. O(k^2 * T).
 std::vector<Conflict> detect_all(const std::vector<Path>& paths);
 

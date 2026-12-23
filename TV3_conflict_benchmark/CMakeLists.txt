@@ -20,6 +20,7 @@ endif()
 #   target_link_libraries(<cbs_exe> PRIVATE mapf_conflict)
 add_library(mapf_conflict
   src/conflict.cpp
+  src/conflict_table.cpp
   src/mdd.cpp
   src/instance_io.cpp)
 target_include_directories(mapf_conflict PUBLIC include)

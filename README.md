@@ -84,7 +84,7 @@ chương trình:
 | Chương trình | Dùng để |
 |---|---|
 | `cbs_tv3` | Giải một bài MAPF bằng CBS với chính sách chọn conflict tùy chọn |
-| `test_conflict` | 1842 phép kiểm tra cho bộ phát hiện conflict, MDD và phép thử cardinal |
+| `test_conflict` | 16.247 phép kiểm tra cho bộ phát hiện conflict, MDD, phép thử cardinal và bảng conflict kế thừa |
 | `test_cbs_oracle` | So CBS với lời giải tối ưu của oracle trên 400 bài nhỏ |
 | `root_stats` | Thống kê nút gốc của CBS trên bài thật |
 
@@ -147,10 +147,39 @@ Kết quả mong đợi: `solved`, SOC 413, khoảng 130 nút CT. Các tham số
 | `--output <file.json>` | Kết quả theo bộ khóa JSON chung của nhóm (`status`, `soc`, `hl_expanded`, `runtime_s`, …) |
 | `--paths <file>` | Ghi đường đi của từng agent, dùng cho validator và PlanViz |
 | `--cardinal-scan full\|early` | Chỉ dùng với `cardinal`. `full` (mặc định, như thí nghiệm) phân loại mọi conflict; `early` dừng ở conflict cardinal đầu tiên, chọn ra đúng conflict đó (thử nghiệm, xem ghi chú dưới) |
+| `--cardinal-ext none\|inc\|lazy\|all` | Phần mở rộng của Cardinal-first, không làm đổi cây CT. Mặc định `none`, xem mục dưới |
 
 Trên Linux/macOS bỏ `.exe` và dùng `./build/cbs_tv3`.
 
-*Ghi chú về `--cardinal-scan early`.* `mapf-cbs-core` dừng ở conflict cardinal đầu tiên
+### Phần mở rộng: chọn conflict tăng dần
+
+Nút con của CT chỉ khác nút cha ở một agent, nên không cần dò và phân loại lại từ đầu:
+
+| Mức | Bật thêm |
+|---|---|
+| `inc` | Kế thừa bảng conflict của nút cha, chỉ dò lại k−1 cặp có agent vừa đổi đường |
+| `lazy` | `inc` + dừng ở conflict cardinal đầu tiên, các nút dùng chung MDD của cùng (agent, tập ràng buộc) |
+| `all` | `lazy` + dùng lại bảng khoảng cách của tầng thấp khi dựng MDD |
+
+Mã nguồn: `include/mapf/conflict_table.hpp`, `src/conflict_table.cpp`. Trên 450 bài của tập test
+(60 giây, chạy xen kẽ với bản gốc), `all` cho cùng SOC và cùng số nút với `none` ở cả 356 bài cùng giải:
+
+| Bản đồ | Giải được (none → all) | Tổng thời gian (giây) | Nhanh gấp | Riêng bước chọn |
+|---|---|---|---|---|
+| random-32-32-20 | 137 → 139 | 261,4 → 90,8 | 2,9 | 6,3 |
+| maze-32-32-2 | 143 → 144 | 218,0 → 166,0 | 1,3 | 2,0 |
+| warehouse-10-20-10-2-1 | 76 → 81 | 146,3 → 42,8 | 3,4 | 5,9 |
+| Tổng | 356 → 364 | 625,7 → 299,6 | 2,1 | 4,2 |
+
+Phần mở rộng tắt theo mặc định nên `group_solver` và bản vá Bypass của nhóm không bị ảnh hưởng.
+Hiện chưa dùng chung `--cardinal-ext` với Bypass.
+
+Ý tưởng kế thừa conflict và lưu MDD theo tập ràng buộc đã có trong
+[CBSH2-RTC](https://github.com/Jiaoyang-Li/CBSH2-RTC).
+
+### Ghi chú về `--cardinal-scan early`
+
+`mapf-cbs-core` dừng ở conflict cardinal đầu tiên
 thay vì phân loại hết. Hai cách luôn chọn cùng một conflict (test `cardinal_early_matches_full`
 kiểm trên 500 bộ đường ngẫu nhiên), nên cây CT giống hệt. Tuy vậy, khi dừng sớm, MDD của
 các agent chưa được xét không được dựng ở nút cha; hai nút con kế thừa cache rỗng rồi mỗi
@@ -187,6 +216,23 @@ python tools/ablation_report.py --results results/ablation_test.jsonl --out-dir 
 Lệnh này ghi các file `table_by_level.csv`, `paired_tests.csv`, `mcnemar_by_level.csv`,
 `time_per_node.csv`, `loglog_slopes.csv` và các hình `fig_*.png` vào `results/report/`.
 Số nút CT là đại lượng tất định nên chạy lại sẽ ra đúng như báo cáo; thời gian chạy thay đổi theo máy.
+
+Thí nghiệm phần mở rộng (lệnh đầu khoảng 2 giờ với 3 tiến trình, lệnh thứ hai chạy riêng từng mức
+trên các bài cả hai cấu hình cùng giải):
+
+```powershell
+python tools/run_benchmark.py --manifest data/manifest/manifest_test.csv --solvers configs/solvers_extension.json --only-solvers cardinal-none cardinal-all --exe build/cbs_tv3 --out results/extension_test.jsonl --timeout 60 --workers 3
+```
+
+```powershell
+python tools/run_benchmark.py --manifest data/manifest/manifest_extension_steps.csv --solvers configs/solvers_extension.json --exe build/cbs_tv3 --out results/extension_steps.jsonl --timeout 60 --workers 3
+```
+
+```powershell
+python tools/extension_report.py --main results/extension_test.jsonl --steps results/extension_steps.jsonl --out-dir results/report
+```
+
+Lệnh cuối báo lỗi nếu có bài nào phần mở rộng cho SOC hoặc số nút khác bản gốc.
 
 Các lệnh cho tập dev (chạy thử, chọn mức số agent) và các bước khác nằm trong
 [docs/HUONG_DAN_TV3.md](TV3_conflict_benchmark/docs/HUONG_DAN_TV3.md).

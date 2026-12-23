@@ -1,0 +1,6 @@
+[
+  {"name": "cardinal-none", "solver": "cbs", "args": ["--conflict", "cardinal", "--cardinal-ext", "none"]},
+  {"name": "cardinal-inc",  "solver": "cbs", "args": ["--conflict", "cardinal", "--cardinal-ext", "inc"]},
+  {"name": "cardinal-lazy", "solver": "cbs", "args": ["--conflict", "cardinal", "--cardinal-ext", "lazy"]},
+  {"name": "cardinal-all",  "solver": "cbs", "args": ["--conflict", "cardinal", "--cardinal-ext", "all"]}
+]

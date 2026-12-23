@@ -10,6 +10,7 @@
 #include <tuple>
 #include <unordered_set>
 
+#include "mapf/conflict_table.hpp"
 #include "mapf/mdd.hpp"
 
 #if defined(_WIN32)
@@ -164,11 +165,18 @@ LowLevelOut space_time_astar(const Grid& g, Vertex start, Vertex goal, const std
 }
 
 // ------------------------------------------------------------------ high-level
+// Ô chứa MDD của một (agent, tập ràng buộc). Ô rỗng được điền khi cần lần đầu.
+struct MddCell {
+    std::shared_ptr<const Mdd> mdd;
+};
+
 struct CTNode {
     std::shared_ptr<CTNode> parent;
     Constraint con;
     std::vector<std::shared_ptr<const Path>> paths;
-    std::vector<std::shared_ptr<const Mdd>> mdds;  // cache MDD (chỉ dùng với Cardinal-first)
+    std::vector<std::shared_ptr<MddCell>> mdds;  // cache MDD (chỉ dùng với Cardinal-first)
+    std::shared_ptr<ConflictTable> table;        // chỉ có khi bật incremental và nút đã mở rộng
+    int table_users = 0;                         // số nút con còn cần table
     long long cost = 0;
     int conflicts = 0;  // số cặp agent đang conflict (tie-break)
     long long id = 0;
@@ -253,6 +261,7 @@ CbsResult solve_cbs(const Instance& inst, const CbsOptions& opt) {
 
     auto root = std::make_shared<CTNode>();
     root->paths.resize(static_cast<size_t>(k));
+    const bool incremental = cardinal && opt.incremental;
     if (cardinal) root->mdds.resize(static_cast<size_t>(k));
     for (int i = 0; i < k; ++i) {
         AgentConstraints none;
@@ -293,8 +302,10 @@ CbsResult solve_cbs(const Instance& inst, const CbsOptions& opt) {
 
         std::optional<Conflict> c = timed(r.select_s, [&]() -> std::optional<Conflict> {
             if (!cardinal) return select_conflict(cur_paths, opt.policy, {}, &r.sel);
+            for (auto& cell : node->mdds)
+                if (!cell) cell = std::make_shared<MddCell>();
             auto get_mdd = [&](int a) -> const Mdd& {
-                auto& slot = node->mdds[static_cast<size_t>(a)];
+                auto& slot = node->mdds[static_cast<size_t>(a)]->mdd;
                 if (!slot) {
                     const AgentConstraints ac = collect(node.get(), a, inst.agents[static_cast<size_t>(a)].goal);
                     MddConstraints mc;
@@ -302,13 +313,23 @@ CbsResult solve_cbs(const Instance& inst, const CbsOptions& opt) {
                     mc.edge_blocked = [&ac](Vertex u, Vertex v, int t) { return ac.edge_blocked(u, v, t); };
                     mc.goal_last_blocked = ac.goal_last;
                     const auto& a_ = inst.agents[static_cast<size_t>(a)];
-                    slot = std::make_shared<const Mdd>(build_mdd(g, a_.start, a_.goal, path_cost(cur_paths[static_cast<size_t>(a)]), mc));
+                    slot = std::make_shared<const Mdd>(build_mdd(g, a_.start, a_.goal, path_cost(cur_paths[static_cast<size_t>(a)]), mc,
+                                                                 opt.reuse_dist ? &h[static_cast<size_t>(a)] : nullptr));
                     ++r.mdds_built;
                 }
                 return *slot;
             };
             auto classify = [&](const Conflict& cf) { return classify_with_mdds(cf, get_mdd(cf.a1), get_mdd(cf.a2)); };
-            return select_conflict(cur_paths, opt.policy, classify, &r.sel, opt.cardinal_early_stop);
+            if (!incremental)
+                return select_conflict(cur_paths, opt.policy, classify, &r.sel, opt.cardinal_early_stop || opt.lazy_shared_mdd);
+            CTNode* par = node->parent.get();
+            if (!par) {
+                node->table = std::make_shared<ConflictTable>(ConflictTable::from_scratch(cur_paths));
+            } else {
+                node->table = std::make_shared<ConflictTable>(ConflictTable::derive(*par->table, cur_paths, node->con.agent));
+                if (--par->table_users == 0) par->table.reset();
+            }
+            return node->table->select(classify, &r.sel, opt.lazy_shared_mdd);
         });
 
         if (!c) {  // node đầu tiên không còn conflict khi pop theo cost tăng dần => tối ưu
@@ -335,7 +356,11 @@ CbsResult solve_cbs(const Instance& inst, const CbsOptions& opt) {
             child->paths = node->paths;
             if (cardinal) {
                 child->mdds = node->mdds;
-                child->mdds[static_cast<size_t>(agent)].reset();
+                // Không dùng chung: ô chưa điền được tách riêng cho từng nút con (cách làm gốc).
+                if (!opt.lazy_shared_mdd)
+                    for (auto& cell : child->mdds)
+                        if (!cell->mdd) cell = std::make_shared<MddCell>();
+                child->mdds[static_cast<size_t>(agent)] = std::make_shared<MddCell>();
             }
             const auto& a = inst.agents[static_cast<size_t>(agent)];
             const AgentConstraints ac = collect(child.get(), agent, a.goal);
@@ -343,11 +368,12 @@ CbsResult solve_cbs(const Instance& inst, const CbsOptions& opt) {
             ++r.ll_calls;
             if (ll.timed_out) return finish("timeout");
             if (!ll.path) continue;  // nhánh vô nghiệm: bỏ
-            const int old_pairs = pairs_with(node->paths, agent);
+            const int old_pairs = incremental ? node->table->pairs_with(agent) : pairs_with(node->paths, agent);
             child->cost = node->cost - path_cost(*node->paths[static_cast<size_t>(agent)]) + path_cost(*ll.path);
             child->paths[static_cast<size_t>(agent)] = std::make_shared<const Path>(std::move(*ll.path));
             child->conflicts = node->conflicts - old_pairs + pairs_with(child->paths, agent);
             child->id = next_id++;
+            ++node->table_users;
             open.push(std::move(child));
             ++r.generated;
         }

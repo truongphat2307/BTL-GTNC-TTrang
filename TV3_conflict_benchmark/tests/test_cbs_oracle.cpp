@@ -80,7 +80,7 @@ static long long joint_optimal_soc(const Instance& inst) {
 
 int main() {
     std::mt19937 rng(20261119);
-    int checked = 0, infeasible = 0, failures = 0, nontrivial = 0, hard = 0;
+    int checked = 0, infeasible = 0, failures = 0, nontrivial = 0, hard = 0, ext_checked = 0;
     const ConflictPolicy policies[3] = {ConflictPolicy::First, ConflictPolicy::Earliest, ConflictPolicy::CardinalFirst};
     for (int trial = 0; trial < 400; ++trial) {
         Instance inst;
@@ -133,6 +133,22 @@ int main() {
                 std::printf("FAIL trial %d policy %s: CBS %s cost=%lld, oracle=%lld %s\n", trial, to_string(p).c_str(),
                             r.status.c_str(), r.cost, opt, msg.c_str());
             }
+            // Phần mở rộng phải duyệt đúng cùng cây CT: cùng SOC, số nút mở rộng và số nút sinh ra.
+            if (p == ConflictPolicy::CardinalFirst && r.status == "success")
+                for (int level = 1; level <= 3; ++level) {
+                    CbsOptions e = o;
+                    e.incremental = true;
+                    e.lazy_shared_mdd = level >= 2;
+                    e.reuse_dist = level >= 3;
+                    const CbsResult x = solve_cbs(inst, e);
+                    ++ext_checked;
+                    if (x.status != r.status || x.cost != r.cost || x.expanded != r.expanded || x.generated != r.generated || x.paths != r.paths ||
+                        x.mdds_built > r.mdds_built) {
+                        ++failures;
+                        std::printf("FAIL trial %d: mở rộng mức %d khác bản gốc (%s, cost %lld/%lld, nút %lld/%lld)\n", trial, level,
+                                    x.status.c_str(), x.cost, r.cost, x.expanded, r.expanded);
+                    }
+                }
             if (r.cost > r.independent_lb) ++nontrivial;
             if (r.status == "success" && r.frontier_lb > r.cost) { ++failures; std::printf("FAIL trial %d: frontier_lb > cost\n", trial); }
         }
@@ -140,5 +156,6 @@ int main() {
     }
     std::printf("%d instance có nghiệm (x3 chính sách), %d vô nghiệm, %d lượt CBS phải tăng cost so với nút gốc, %d lượt timeout (ca khó), %d lỗi\n",
                 checked, infeasible, nontrivial, hard, failures);
-    return failures == 0 && checked > 200 && nontrivial > 30 && hard <= 3 * 3 ? 0 : 1;
+    std::printf("%d lượt so phần mở rộng với bản gốc\n", ext_checked);
+    return failures == 0 && ext_checked > 600 && checked > 200 && nontrivial > 30 && hard <= 3 * 3 ? 0 : 1;
 }

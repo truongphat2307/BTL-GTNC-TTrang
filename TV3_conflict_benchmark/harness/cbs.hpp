@@ -22,6 +22,10 @@ struct CbsOptions {
     long long max_generated = 20'000'000;  // chặn trên số CT node (bảo vệ RAM)
     double max_memory_mb = 6000;           // ước lượng bộ nhớ của CT, vượt thì dừng "memout"
     bool cardinal_early_stop = false;      // Cardinal-first: dừng ở conflict cardinal đầu tiên (thử nghiệm)
+    // Phần mở rộng (chỉ áp dụng cho Cardinal-first, không làm đổi cây CT; chưa dùng chung được với Bypass):
+    bool incremental = false;  // kế thừa bảng conflict từ nút cha, chỉ dò lại agent vừa đổi path
+    bool lazy_shared_mdd = false;  // phân loại lười; mỗi (agent, tập ràng buộc) dựng MDD tối đa một lần
+    bool reuse_dist = false;   // dùng lại bảng khoảng cách của tầng thấp khi dựng MDD
 };
 
 struct CbsResult {

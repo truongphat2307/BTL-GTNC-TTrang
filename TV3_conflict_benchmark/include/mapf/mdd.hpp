@@ -41,7 +41,10 @@ struct Mdd {
 };
 
 // Dựng MDD cho một agent với cost cho trước. O(c * |V|) thời gian và bộ nhớ.
-Mdd build_mdd(const Grid& grid, Vertex start, Vertex goal, int cost, const MddConstraints& cons = {});
+// dist_to_goal: bảng khoảng cách BFS tới goal nếu bên gọi đã có (CBS luôn có sẵn để làm heuristic);
+// nullptr thì hàm tự chạy BFS.
+Mdd build_mdd(const Grid& grid, Vertex start, Vertex goal, int cost, const MddConstraints& cons = {},
+              const std::vector<int>* dist_to_goal = nullptr);
 
 // Agent `agent` (là a1 hoặc a2 của c) có bắt buộc đi qua chỗ va chạm không?
 bool mdd_forces(const Mdd& mdd, const Conflict& c, int agent);

@@ -3,6 +3,10 @@
 //           --timeout 60 --output out.json [--w 1 --seed 0] [--paths out.txt]
 //           [--cardinal-scan full|early]  (mặc định full: phân loại mọi conflict như thí nghiệm;
 //                                          early: dừng ở conflict cardinal đầu tiên, thử nghiệm)
+//           [--cardinal-ext none|inc|lazy|all]  phần mở rộng, không làm đổi cây CT (mặc định none):
+//               inc  = kế thừa bảng conflict từ nút cha
+//               lazy = inc + phân loại lười, MDD dùng chung giữa các nút
+//               all  = lazy + dùng lại bảng khoảng cách khi dựng MDD
 // Vẫn nhận kiểu cũ --instance X.inst (manifest của TV3) để chạy lại các kết quả đã có.
 // --w và --seed được nhận để khớp giao diện; CBS tối ưu và tất định nên không dùng.
 //
@@ -66,6 +70,14 @@ int main(int argc, char** argv) {
             if (scan != "early" && scan != "full") throw std::runtime_error("--cardinal-scan phải là early hoặc full");
             opt.cardinal_early_stop = scan == "early";
         }
+        if (arg.count("--cardinal-ext")) {
+            const std::string ext = arg["--cardinal-ext"];
+            if (ext != "none" && ext != "inc" && ext != "lazy" && ext != "all")
+                throw std::runtime_error("--cardinal-ext phải là none, inc, lazy hoặc all");
+            opt.incremental = ext != "none";
+            opt.lazy_shared_mdd = ext == "lazy" || ext == "all";
+            opt.reuse_dist = ext == "all";
+        }
         inst = movingai ? read_movingai_scen(arg["--map"], arg["--scen"], std::stoi(arg["--agents"]))
                         : read_instance(arg["--instance"]);
         r = solve_cbs(inst, opt);
@@ -99,6 +111,7 @@ int main(int argc, char** argv) {
        << ",\"agents\":" << inst.agents.size() << ",\"solver\":\"cbs\",\"w\":1"
        << ",\"conflict_policy\":\"" << esc(policy_name) << "\",\"timeout_s\":" << opt.timeout_s
        << ",\"cardinal_scan\":\"" << (opt.cardinal_early_stop ? "early" : "full") << "\""
+       << ",\"cardinal_ext\":\"" << (!opt.incremental ? "none" : !opt.lazy_shared_mdd ? "inc" : !opt.reuse_dist ? "lazy" : "all") << "\""
        << ",\"status\":\"" << status << "\",\"error\":\"" << esc(error) << "\""
        << ",\"validity\":\"" << validity << "\",\"valid_msg\":\"" << esc(valid_msg) << "\"";
     if (solved) js << ",\"soc\":" << r.cost << ",\"makespan\":" << makespan;

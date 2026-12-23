@@ -54,6 +54,14 @@ std::optional<Conflict> first_conflict_between(const Path& p1, const Path& p2, i
     return std::nullopt;
 }
 
+void append_conflicts_between(const Path& p1, const Path& p2, int a1, int a2,
+                              const std::function<void(const Conflict&)>& emit) {
+    if (p1.empty() || p2.empty()) return;
+    const int T = horizon(p1, p2);
+    for (int t = 0; t < T; ++t)
+        if (auto c = conflict_at(p1, p2, a1, a2, t)) emit(*c);
+}
+
 std::vector<Conflict> detect_all(const std::vector<Path>& paths) {
     std::vector<Conflict> out;
     const int k = static_cast<int>(paths.size());

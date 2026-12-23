@@ -1,4 +1,5 @@
 // Unit test cho phần TV3. Không cần thư viện ngoài: chạy `ctest` hoặc `test_conflict <thư mục data>`.
+#include <algorithm>
 #include <cstdio>
 #include <exception>
 #include <fstream>
@@ -7,6 +8,7 @@
 #include <vector>
 
 #include "mapf/conflict.hpp"
+#include "mapf/conflict_table.hpp"
 #include "mapf/instance_io.hpp"
 #include "mapf/mdd.hpp"
 
@@ -223,6 +225,64 @@ static void test_cardinal_early_matches_full() {
     CHECK(fewer > 0);  // bộ test phải có ca dừng sớm thật sự
 }
 
+// Phần mở rộng: đi dọc một nhánh CT ngẫu nhiên, mỗi bước đổi path một agent. Bảng kế thừa phải
+// trùng bảng dò lại từ đầu, và conflict chọn ra phải trùng select_conflict gốc.
+static void test_conflict_table_matches_scratch() {
+    unsigned seed = 4242;
+    auto rnd = [&seed]() { seed = seed * 1103515245u + 12345u; return (seed >> 16) & 0x7fff; };
+    auto random_path = [&] {
+        Path p;
+        const int len = 1 + static_cast<int>(rnd() % 9);
+        for (int t = 0; t < len; ++t) p.push_back(static_cast<int>(rnd() % 8));
+        return p;
+    };
+    for (int trial = 0; trial < 200; ++trial) {
+        const int k = 2 + static_cast<int>(rnd() % 7);
+        std::vector<Path> p;
+        std::vector<unsigned> salt;  // đổi path thì loại conflict của agent đó cũng đổi, như MDD thật
+        for (int i = 0; i < k; ++i) { p.push_back(random_path()); salt.push_back(rnd()); }
+        auto classify = [&](const Conflict& c) {
+            const unsigned h = static_cast<unsigned>(c.t * 7 + c.v1 * 3) ^ salt[static_cast<size_t>(c.a1)] ^ (salt[static_cast<size_t>(c.a2)] * 5);
+            return h % 5 == 0 ? Cardinality::Cardinal : h % 5 < 3 ? Cardinality::SemiCardinal : Cardinality::NonCardinal;
+        };
+        for (const bool lazy : {false, true}) {
+            ConflictTable table = ConflictTable::from_scratch(p);
+            for (int step = 0; step < 12; ++step) {
+                const auto want = select_conflict(p, ConflictPolicy::CardinalFirst, classify);
+                const auto got = table.select(classify, nullptr, lazy);
+                CHECK(want.has_value() == got.has_value() && (!want || *want == *got));
+                const int a = static_cast<int>(rnd() % static_cast<unsigned>(k));
+                p[static_cast<size_t>(a)] = random_path();
+                salt[static_cast<size_t>(a)] = rnd();
+                table = ConflictTable::derive(table, p, a);
+                const ConflictTable ref = ConflictTable::from_scratch(p);
+                bool same = ref.items().size() == table.items().size();
+                for (size_t i = 0; same && i < ref.items().size(); ++i) same = ref.items()[i].c == table.items()[i].c;
+                CHECK(same);
+                int pairs = 0;
+                for (int j = 0; j < k; ++j)
+                    if (j != a && first_conflict_between(p[static_cast<size_t>(a)], p[static_cast<size_t>(j)], a, j)) ++pairs;
+                CHECK(table.pairs_with(a) == pairs);
+            }
+        }
+    }
+}
+
+static void test_mdd_reuses_distances() {
+    Grid g = grid_from({"....", ".@..", "...."});
+    std::vector<int> d(12, 1 << 30);  // khoảng cách tới goal (3,2), tính tay bằng lặp Bellman
+    d[static_cast<size_t>(g.id(3, 2))] = 0;
+    for (int it = 0; it < 12; ++it)
+        for (int v = 0; v < 12; ++v) {
+            if (!g.free(v)) continue;
+            Vertex nb[4];
+            const int n = g.neighbors(v, nb);
+            for (int i = 0; i < n; ++i) d[static_cast<size_t>(v)] = std::min(d[static_cast<size_t>(v)], d[static_cast<size_t>(nb[i])] + 1);
+        }
+    for (int cost = 4; cost < 9; ++cost)
+        CHECK(build_mdd(g, g.id(0, 0), g.id(3, 2), cost, {}, &d).levels == build_mdd(g, g.id(0, 0), g.id(3, 2), cost).levels);
+}
+
 // ----------------------------------------------------------------- I/O
 static void test_read_instance() {
     Instance inst = read_instance(g_data_dir + "/tiny.inst");
@@ -260,6 +320,8 @@ int main(int argc, char** argv) {
         {"cardinal_classification", test_cardinal_classification},
         {"cardinal_first_prefers_cardinal", test_cardinal_first_prefers_cardinal},
         {"cardinal_early_matches_full", test_cardinal_early_matches_full},
+        {"conflict_table_matches_scratch", test_conflict_table_matches_scratch},
+        {"mdd_reuses_distances", test_mdd_reuses_distances},
         {"read_instance", test_read_instance},
         {"path_cost", test_path_cost},
     };

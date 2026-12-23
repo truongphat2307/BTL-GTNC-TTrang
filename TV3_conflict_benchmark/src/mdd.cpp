@@ -37,13 +37,16 @@ bool move_ok(const MddConstraints& cons, Vertex u, Vertex v, int t) {
 
 }  // namespace
 
-Mdd build_mdd(const Grid& grid, Vertex start, Vertex goal, int cost, const MddConstraints& cons) {
+Mdd build_mdd(const Grid& grid, Vertex start, Vertex goal, int cost, const MddConstraints& cons,
+              const std::vector<int>* dist_to_goal) {
     Mdd out;
     if (cost < 0 || !grid.free(start) || !grid.free(goal)) return out;
     if (cost <= cons.goal_last_blocked) return out;  // đứng ở goal sau c sẽ vi phạm ràng buộc
     if (cons.vertex_blocked && cons.vertex_blocked(start, 0)) return out;
 
-    const std::vector<int> h = distances_to(grid, goal);
+    std::vector<int> own;
+    if (!dist_to_goal) own = distances_to(grid, goal);
+    const std::vector<int>& h = dist_to_goal ? *dist_to_goal : own;
     const size_t N = static_cast<size_t>(grid.width * grid.height);
     auto reachable_in = [&](Vertex v, int steps) { return h[static_cast<size_t>(v)] <= steps; };
     if (!reachable_in(start, cost)) return out;
