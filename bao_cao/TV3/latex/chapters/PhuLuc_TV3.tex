@@ -1,6 +1,6 @@
 % !TeX root = ../Dissertation.tex
 \subsection*{Tái lập thí nghiệm so sánh chính sách chọn xung đột}
-Mã nguồn và dữ liệu nằm trong repo \path{BTL-GTNC-TTrang} (commit \texttt{556ee44}), thư mục \path{TV3_conflict_benchmark}. Các lệnh dưới đây được chạy trong thư mục này trên Windows. Lệnh thứ ba bỏ qua những lần chạy đã có trong file kết quả, vì vậy cần đổi tên file ở tham số \texttt{-{}-out} nếu muốn đo lại từ đầu.
+Mã nguồn và dữ liệu nằm trong repo \path{BTL-GTNC-TTrang} (commit \texttt{929f94f}), thư mục \path{TV3_conflict_benchmark}. Các lệnh dưới đây được chạy trong thư mục này trên Windows. Lệnh chạy benchmark bỏ qua những lần chạy đã có trong file kết quả, vì vậy cần đổi tên file ở tham số \texttt{-{}-out} nếu muốn đo lại từ đầu.
 \begin{verbatim}
 build.bat
 python tools/fetch_movingai.py
@@ -10,6 +10,21 @@ python tools/run_benchmark.py
     --out results/ablation_test.jsonl --timeout 60 --workers 3
 python tools/ablation_report.py
     --results results/ablation_test.jsonl --out-dir results/report
+\end{verbatim}
+Thí nghiệm của phần mở rộng dùng các lệnh sau. Script cuối dừng với thông báo lỗi nếu bản mở rộng cho SOC hoặc số nút khác bản gốc.
+\begin{verbatim}
+python tools/run_benchmark.py
+    --manifest data/manifest/manifest_test.csv
+    --solvers configs/solvers_extension.json
+    --only-solvers cardinal-none cardinal-all --exe build/cbs_tv3
+    --out results/extension_test.jsonl --timeout 60 --workers 3
+python tools/run_benchmark.py
+    --manifest data/manifest/manifest_extension_steps.csv
+    --solvers configs/solvers_extension.json --exe build/cbs_tv3
+    --out results/extension_steps.jsonl --timeout 60 --workers 3
+python tools/extension_report.py
+    --main results/extension_test.jsonl
+    --steps results/extension_steps.jsonl --out-dir results/report
 \end{verbatim}
 Các lệnh dài được ngắt dòng để vừa khổ giấy, khi chạy cần viết trên một dòng. Số nút CT và SOC khi chạy lại sẽ trùng với báo cáo trên những instance giải được, còn runtime phụ thuộc vào máy. Các hình được vẽ lại bằng script \path{nguon-hinh/ve_hinh_tv3.py}.
 

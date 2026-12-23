@@ -5,14 +5,14 @@ Thư mục này tổ chức giống phần TV1 để ghép vào Dissertation.tex
     BAO_CAO_TV3.tex       bản riêng của phần TV3, biên dịch được độc lập
     xem_truoc_TV3.pdf     bản xem trước của BAO_CAO_TV3.tex
     chapters/             nội dung từng chương, dùng cho cả bản riêng và báo cáo chung
-    tv3_*.pdf             12 hình
+    tv3_*.pdf             15 hình
     nguon-hinh/           script Python vẽ lại các hình từ dữ liệu thô
 
 File xem_truoc_TV3.pdf được biên dịch từ BAO_CAO_TV3.tex bằng pdfLaTeX (MiKTeX 25.12). Đã biên dịch thử khi ghép với các chương của TV1: không lỗi, không trùng nhãn. Chỉ còn eq:gap (Chap3_TV1 dùng) chưa có, vì công thức này nằm ở chương chung không kèm trong thư mục TV1.
 
 1. Cách ghép phần TV3
 
-Chép các file trong chapters/ vào thư mục chapters/ và 12 file tv3_*.pdf vào thư mục gốc, cạnh Dissertation.tex. Sau đó thêm các dòng sau.
+Chép các file trong chapters/ vào thư mục chapters/ và 15 file tv3_*.pdf vào thư mục gốc, cạnh Dissertation.tex. Sau đó thêm các dòng sau.
 
 Dissertation.tex, ngay SAU \input{chapters/TV1_preamble}:
     \input{chapters/TV3_preamble}
@@ -41,7 +41,7 @@ Không chép BAO_CAO_TV3.tex vào báo cáo chung.
 
 TV3_preamble.tex dùng cùng các gói với TV1 (amsthm, algorithm2e, placeins) và bỏ qua những gì TV1_preamble đã khai báo. Lệnh mới duy nhất là \lienket, dùng để trỏ đến hai mục của TV1 (sec:tv1-cbs và sec:tv1-verify). Mọi nhãn của TV3 bắt đầu bằng sec:tv3-, fig:tv3-, tab:tv3-, alg:tv3-, lem:tv3- nên không trùng với các phần khác.
 
-TV3_refs.tex thêm ba tài liệu: kornhauser, yuarxiv và icts. Các khóa stern, yu, cbs, icbs, movingai dùng lại của template.
+TV3_refs.tex thêm bốn tài liệu: kornhauser, yuarxiv, icts và cbsh2code. Các khóa stern, yu, cbs, icbs, movingai dùng lại của template.
 
 3. Những chỗ cần lưu ý khi tổng hợp
 
@@ -51,11 +51,21 @@ b) [Gợi ý] Mục CBS của TV1 có một đoạn mô tả ngắn ba chính s�
 
 c) [Gợi ý] Phần CG và WDG của TV1 dùng khái niệm cardinal. Nếu muốn định nghĩa đầy đủ xuất hiện trước, có thể đặt Chap3_TV3 trước mục "Mở rộng: heuristic CG và WDG cho tầng cao".
 
-d) PhuLuc_TV3.tex có đoạn khai báo sử dụng công cụ AI của riêng phần TV3. Nếu nhóm viết một khai báo chung thì gộp đoạn này vào.
+d) [Gợi ý] Phần mở rộng của TV3 là cách chọn xung đột tăng dần, nằm ở bốn mục có tiêu đề bắt đầu bằng "Mở rộng", giống cách đặt của TV1: sec:tv3-incr, sec:tv3-incrcost, sec:tv3-incrsetup và sec:tv3-incrresults. Cuối Chap1.tex đang có câu liệt kê các mục CG và WDG. Có thể thêm ngay sau câu đó:
+
+    Phần chọn xung đột tăng dần nằm ở các Mục~\ref{sec:tv3-incr}, \ref{sec:tv3-incrcost}, \ref{sec:tv3-incrsetup} và \ref{sec:tv3-incrresults}.
+
+Và thêm vào tóm tắt chung:
+
+    Với Cardinal-first, cách chọn xung đột tăng dần giữ nguyên cây ràng buộc, giảm tổng runtime 2,1 lần trên các instance cùng giải được và tăng số instance giải được từ 356 lên 364.
+
+e) [Gợi ý] TV1 có nêu việc kế thừa danh sách xung đột từ nút cha là hướng cải tiến, ở cuối mục profiling trong Chap6_TV1.tex và trong ThaoLuan_TV1.tex. TV3 đã thực hiện hướng này trên chương trình cbs_tv3, nên có thể trỏ hai chỗ đó đến Mục~\ref{sec:tv3-incr}.
+
+f) PhuLuc_TV3.tex có đoạn khai báo sử dụng công cụ AI của riêng phần TV3. Nếu nhóm viết một khai báo chung thì gộp đoạn này vào.
 
 4. Dữ liệu của các hình và bảng
 
-Số liệu lấy từ BTL-GTNC-TTrang/TV3_conflict_benchmark, thư mục results/ (ablation_test.jsonl, report/*.csv và demo/). Vẽ lại hình bằng lệnh:
+Số liệu lấy từ BTL-GTNC-TTrang/TV3_conflict_benchmark, thư mục results/ (ablation_test.jsonl, extension_test.jsonl, extension_steps.jsonl, report/*.csv và demo/). Vẽ lại hình bằng lệnh:
 
     python nguon-hinh/ve_hinh_tv3.py <đường dẫn tới TV3_conflict_benchmark> .
 

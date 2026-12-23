@@ -353,6 +353,87 @@ def fig_loglog():
     ax[0].set_ylabel("Thời gian mỗi nút CT (ms)"); legend(fig, y=.98); save(fig, "tv3_loglog")
 
 
+def fig_inherit():
+    """Phần mở rộng: cặp phải dò lại và ô MDD dùng chung."""
+    plt.rcParams.update(SCHEMA)
+    fig, (ax, bx) = plt.subplots(1, 2, figsize=(6.7, 2.95), gridspec_kw={"width_ratios": [1, 1.55], "wspace": .08})
+    keep, new, a = "#e3e8f4", "#f0a35a", 4
+    for i in range(1, 9):
+        for j in range(i + 1, 9):
+            ax.add_patch(Rectangle((j - .5, i - .5), 1, 1, fc=new if a in (i, j) else keep, ec="white", lw=1.6))
+        if i > 1:
+            ax.text(i, .1, f"$a_{i}$", ha="center", va="center", fontsize=9, color=RED if i == a else INK)
+        if i < 8:
+            ax.text(i + .3, i, f"$a_{i}$", ha="right", va="center", fontsize=9, color=RED if i == a else INK)
+    for y, c, t in ((7.2, keep, "giữ từ nút cha: 21 cặp"), (8.05, new, "dò lại: 7 cặp")):
+        ax.add_patch(Rectangle((-.2, y - .28), .56, .56, fc=c, ec="none")); ax.text(.55, y, t, va="center", fontsize=9)
+    ax.set_xlim(-.4, 8.6); ax.set_ylim(8.6, -.4); ax.set_aspect("equal"); ax.axis("off")
+    ax.text(4.1, 9.35, "(a) Các cặp tác tử ở nút con", ha="center", fontsize=9.5, weight="bold")
+
+    def row(x0, y, title, changed=None, empty=(3,)):
+        bx.text(x0 + 1.7, y + (.62 if changed is None else -.7), title, ha="center", fontsize=9.5)
+        for i in range(5):
+            own = changed == i
+            fc = new if own else ("white" if i in empty else "#7f97cf") if changed is None else keep
+            bx.add_patch(Rectangle((x0 + i * .7, y - .3), .6, .6, fc=fc, ec=A1 if not own else A2, lw=1.1,
+                                   ls=(0, (3, 2)) if (changed is None and i in empty) else "-"))
+            bx.text(x0 + i * .7 + .3, y, f"$a_{i + 1}$", ha="center", va="center", fontsize=9, color="white" if changed is None and i not in empty else INK)
+    row(2.35, 3.1, "nút cha")
+    row(0, .75, "nút con 1 ($a=a_2$)", 1)
+    row(4.7, .75, "nút con 2 ($a=a_5$)", 4)
+    for x0, ch in ((0, 1), (4.7, 4)):
+        for i in range(5):
+            if i != ch:
+                bx.plot([x0 + i * .7 + .3, 2.35 + i * .7 + .3], [1.07, 2.78], color=A1 if i != 3 else RED, lw=.7 if i != 3 else 1.3, alpha=.45 if i != 3 else .95, zorder=1)
+    for x, fc, ec, ls, t in ((-.1, "#7f97cf", A1, "-", "MDD đã dựng"), (2.75, "white", A1, (0, (3, 2)), "ô trống dùng chung"), (6.25, new, A2, "-", "ô mới")):
+        bx.add_patch(Rectangle((x, -.97), .34, .34, fc=fc, ec=ec, ls=ls, lw=1)); bx.text(x + .46, -.8, t, va="center", fontsize=9)
+    bx.set_xlim(-.2, 8.4); bx.set_ylim(-2.05, 4.1); bx.axis("off")
+    bx.text(4.1, -1.75, "(b) Ô MDD của nút cha và hai nút con", ha="center", fontsize=9.5, weight="bold")
+    save(fig, "tv3_inherit")
+
+
+GOC, MR = "#7a7f87", "#009E73"   # bản gốc, bản mở rộng (cùng màu Cardinal-first)
+
+
+def fig_ext_node():
+    """Phần mở rộng: thời gian mỗi nút CT theo số tác tử, bản gốc và bản mở rộng."""
+    plt.rcParams.update(CHART)
+    rows = list(csv.DictReader(open(os.path.join(ROOT, "results/report/extension_by_level.csv"), encoding="utf-8")))
+    fig, ax = plt.subplots(1, 3, figsize=(6.7, 2.3), sharey=True, gridspec_kw={"wspace": .1})
+    for a, (m, t) in zip(ax, MAPS):
+        for e, c, mk, ls in (("none", GOC, "s", (0, (4, 2))), ("all", MR, "^", "-")):
+            q = [(int(r["k"]), float(r["ms_per_node_" + e])) for r in rows if r["map"] == m and r["ms_per_node_" + e]]
+            a.plot(*zip(*q), color=c, marker=mk, ls=ls, lw=1.8, ms=5.5, mec="white", mew=.7)
+        a.set_yscale("log"); a.set_ylim(.05, 12); a.set_title(t, fontsize=8.5); a.set_xticks(KS[m])
+        a.yaxis.set_major_locator(FixedLocator([.1, 1, 10])); a.set_yticklabels(["0,1", "1", "10"]); a.set_xlabel("Số tác tử k"); grid_axes(a)
+    ax[0].set_ylabel("Thời gian mỗi nút CT (ms)")
+    h = [plt.Line2D([], [], color=GOC, marker="s", ls=(0, (4, 2)), label="bản gốc"), plt.Line2D([], [], color=MR, marker="^", label="bản mở rộng")]
+    fig.legend(handles=h, loc="lower center", bbox_to_anchor=(.5, .98), ncol=2, frameon=False, fontsize=8); save(fig, "tv3_ext_node")
+
+
+def fig_ext_steps():
+    """Phần mở rộng: tổng runtime sau khi bật thêm từng kỹ thuật, tách theo bước."""
+    plt.rcParams.update(CHART)
+    rows = list(csv.DictReader(open(os.path.join(ROOT, "results/report/extension_steps.csv"), encoding="utf-8")))
+    names = [("none", "bản gốc"), ("inc", "+ kế thừa xung đột"), ("lazy", "+ lười, MDD chung"), ("all", "+ dùng lại khoảng cách")]
+    C = ["#4a3aa7", "#d99a1c", "#c9ccd1"]
+    fig, ax = plt.subplots(1, 3, figsize=(6.7, 1.7), sharey=True, gridspec_kw={"wspace": .14})
+    for a, (m, t) in zip(ax, MAPS):
+        top = 0
+        for y, (e, _) in enumerate(names):
+            r = next(x for x in rows if x["map"] == m and x["ext"] == e); tot = float(r["runtime_s"]); x0 = 0; top = max(top, tot)
+            sel, ll = float(r["select_s"]), float(r["lowlevel_s"])
+            for v, c in zip((sel, ll, tot - sel - ll), C):
+                a.barh(y, v, left=x0, height=.62, color=c, ec="white", lw=1); x0 += v
+            a.text(x0, y, " " + vn(tot, 0 if tot >= 100 else 1), va="center", fontsize=7.5)
+        a.set_xlim(0, top * 1.24); a.set_title(t, fontsize=8.5); a.set_xlabel("Tổng runtime (giây)"); grid_axes(a, "x")
+        a.xaxis.set_major_formatter(FuncFormatter(lambda v, _: vn(v)))
+    ax[0].set_yticks(range(4)); ax[0].set_yticklabels([n for _, n in names]); ax[0].invert_yaxis()
+    fig.legend(handles=[Rectangle((0, 0), 1, 1, color=c, label=n) for c, n in zip(C, ("chọn xung đột (gồm MDD)", "low-level search", "phần còn lại"))],
+               loc="lower center", bbox_to_anchor=(.5, .98), ncol=3, frameon=False, fontsize=8)
+    save(fig, "tv3_ext_steps")
+
+
 if __name__ == "__main__":
-    for f in (fig_mdd, fig_trees, fig_goal, fig_pipeline, fig_maps, fig_demo, fig_success, fig_scatter, fig_cactus, fig_profile, fig_types, fig_loglog):
+    for f in (fig_mdd, fig_trees, fig_goal, fig_pipeline, fig_maps, fig_demo, fig_success, fig_scatter, fig_cactus, fig_profile, fig_types, fig_loglog, fig_inherit, fig_ext_node, fig_ext_steps):
         f()

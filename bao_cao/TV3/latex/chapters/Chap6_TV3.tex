@@ -77,7 +77,7 @@ Khi cộng số nút theo scenario, Cardinal-first cần ít nút hơn Earliest 
 
 \subsection{Chi phí của Cardinal-first}
 \label{sec:tv3-cost}
-Hình~\ref{fig:tv3-profile} cho thấy runtime được phân bổ như thế nào giữa các bước. Với First và Earliest, bước chọn xung đột chiếm từ 28,6\% đến 44,5\%. Với Cardinal-first, tỷ lệ này là 60,6\% ở các lần giải được và 75,1\% ở các lần hết thời gian, vì chính sách này phải liệt kê mọi xung đột và dựng thêm MDD. Đây là bước cần được ưu tiên nếu muốn tối ưu phần cài đặt.
+Hình~\ref{fig:tv3-profile} cho thấy runtime được phân bổ như thế nào giữa các bước. Với First và Earliest, bước chọn xung đột chiếm từ 28,6\% đến 44,5\%. Với Cardinal-first, tỷ lệ này là 60,6\% ở các lần giải được và 75,1\% ở các lần hết thời gian, vì chính sách này phải liệt kê mọi xung đột và dựng thêm MDD. Đây là bước cần được ưu tiên khi tối ưu phần cài đặt, và là lý do của phần mở rộng ở Mục~\ref{sec:tv3-incr}.
 
 \begin{figure}[!htb]
 \centering\includegraphics[width=\linewidth]{tv3_profile.pdf}
@@ -125,7 +125,70 @@ Tổng runtime (giây) & 162,1 & 131,7 & $-19$\%\\
 \end{tabular}
 \end{table}
 
-Dừng sớm giảm 44\% số lần phân loại nhưng làm tăng 23\% số MDD, đúng với phân tích ở phần độ phức tạp. Tổng runtime giảm 19\%, nhưng phần lớn mức giảm đến từ một instance trên mê cung, từ 45,4 xuống 22,9 giây. Ở hai instance khác, cách dừng sớm lại chậm hơn. Trong ba instance không được tính vào bảng, có một instance mà cách phân loại hết giải được sau 47,2 giây còn cách dừng sớm hết thời gian. Mỗi cấu hình chỉ được đo một lần, nên các số liệu này chưa đủ để kết luận cách nào nhanh hơn. Chương trình vì vậy giữ cách phân loại hết làm mặc định và cung cấp dừng sớm như một tùy chọn.
+Dừng sớm giảm 44\% số lần phân loại nhưng làm tăng 23\% số MDD, đúng với phân tích ở phần độ phức tạp. Tổng runtime giảm 19\%, nhưng phần lớn mức giảm đến từ một instance trên mê cung, từ 45,4 xuống 22,9 giây. Ở hai instance khác, cách dừng sớm lại chậm hơn. Trong ba instance không được tính vào bảng, có một instance mà cách phân loại hết giải được sau 47,2 giây còn cách dừng sớm hết thời gian. Mỗi cấu hình chỉ được đo một lần, nên các số liệu này chưa đủ để kết luận cách nào nhanh hơn. Chương trình vì vậy giữ cách phân loại hết làm mặc định. Phần mở rộng ở mục sau giữ lại ý tưởng dừng sớm nhưng loại bỏ việc dựng trùng MDD.
+
+\subsection{Mở rộng: kết quả của cách chọn tăng dần}
+\label{sec:tv3-incrresults}
+Trong 356 instance mà bản gốc và bản mở rộng cùng giải được, hai bản luôn có cùng SOC, cùng số nút mở rộng và cùng số nút sinh ra, đúng với Bổ đề~\ref{lem:tv3-incr}. Khác biệt về runtime vì vậy chỉ đến từ chi phí xử lý mỗi nút. Bảng~\ref{tab:tv3-incr} trình bày kết quả.
+
+\begin{table}[!htb]
+\centering\small\setlength{\belowcaptionskip}{5pt}
+\caption{So sánh bản gốc và bản mở rộng của Cardinal-first. Runtime là tổng trên các instance cả hai bản cùng giải được.}
+\label{tab:tv3-incr}
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{lrrrrrrr}
+\toprule
+ & \multicolumn{2}{c}{Số instance giải được} & \multicolumn{3}{c}{Tổng runtime (giây)} & Bước chọn & \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-6}
+Bản đồ & Gốc & Mở rộng & Gốc & Mở rộng & Nhanh gấp & nhanh gấp & $p$\\
+\midrule
+Ngẫu nhiên & 137 & 139 & 261,4 & 90,8 & 2,9 & 6,3 & $1{,}8\times10^{-7}$\\
+Mê cung & 143 & 144 & 218,0 & 166,0 & 1,3 & 2,0 & $1{,}8\times10^{-7}$\\
+Kho & 76 & 81 & 146,3 & 42,8 & 3,4 & 5,9 & $1{,}2\times10^{-6}$\\
+\midrule
+Tổng & 356 & 364 & 625,7 & 299,6 & 2,1 & 4,2 & $5{,}6\times10^{-13}$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Bản mở rộng giải thêm 8 instance và không mất instance nào so với bản gốc. Ở lần đo này, bản gốc giải được 356 instance thay vì 349 như ở Bảng~\ref{tab:tv3-solved}, do trạng thái của máy khác lúc chạy thí nghiệm chính. Cả 349 instance cũ đều được giải lại với cùng số nút và cùng SOC. Tổng runtime giảm từ 625,7 xuống 299,6 giây. Riêng bước chọn xung đột nhanh hơn 4,2 lần, nên tỷ trọng của bước này giảm từ 62,3\% xuống 30,8\% runtime. Xét theo scenario, bản mở rộng nhanh hơn ở 72 trong 73 scenario có instance cùng giải được. Trên 138 instance mà bản gốc cần ít nhất 0,05 giây, median mức tăng tốc là 2,6 lần và chỉ có một instance chậm hơn, từ 0,056 lên 0,070 giây.
+
+\begin{figure}[!htb]
+\centering\includegraphics[width=\linewidth]{tv3_ext_node.pdf}
+\caption{Median thời gian xử lý mỗi nút CT của bản gốc và bản mở rộng, tính từ các lần chạy có ít nhất 50 nút. Trục tung dùng thang log.}
+\label{fig:tv3-extnode}
+\end{figure}
+
+\paragraph{Ảnh hưởng của số tác tử.}
+Lợi ích của phần mở rộng tăng theo số tác tử (Hình~\ref{fig:tv3-extnode}). Trên bản đồ kho, thời gian mỗi nút của bản gốc tăng từ 1,04~ms với 20 tác tử lên 5,79~ms với 80 tác tử, còn bản mở rộng chỉ tăng từ 0,56 lên 0,79~ms. Độ dốc trên thang log--log giảm từ 1,22 xuống 0,24 ở bản đồ kho và từ 1,00 xuống 0,22 ở bản đồ ngẫu nhiên. Kết quả này phù hợp với Bảng~\ref{tab:tv3-incrcost}, vì số cặp phải dò ở mỗi nút không còn tăng theo $k^2$. Trong 86 instance mà cả hai bản đều hết thời gian, bản mở rộng xét được số nút gấp 3,4 lần. Lower bound cuối cùng cao hơn ở 28 instance và không thấp hơn ở instance nào.
+
+\paragraph{Đóng góp của từng kỹ thuật.}
+Bảng~\ref{tab:tv3-incrsteps} và Hình~\ref{fig:tv3-extsteps} trình bày kết quả khi bật lần lượt từng kỹ thuật, tính trên 354 instance mà cả bốn mức cùng giải được. Kế thừa bảng xung đột đóng góp nhiều nhất. Kỹ thuật này giảm 85\% số lần phân loại và giảm tổng runtime từ 560,2 xuống 299,8 giây. Dùng lại khoảng cách tĩnh giảm thêm 14\% runtime.
+
+\begin{table}[!htb]
+\centering\small\setlength{\belowcaptionskip}{5pt}
+\caption{Tác dụng của từng kỹ thuật trên 354 instance mà cả bốn mức cùng giải được, tổng cộng 833.976 nút CT}
+\label{tab:tv3-incrsteps}
+\begin{tabular}{lrrrr}
+\toprule
+ & Số lần & Số & Bước chọn & Tổng runtime\\
+Cấu hình & phân loại & MDD & (giây) & (giây)\\
+\midrule
+Bản gốc & 23.783.376 & 870.525 & 357,7 & 560,2\\
++ kế thừa bảng xung đột & 3.608.544 & 870.525 & 122,2 & 299,8\\
++ phân loại lười, MDD dùng chung & 2.952.461 & 788.490 & 119,4 & 298,3\\
++ dùng lại khoảng cách tĩnh & 2.952.461 & 788.490 & 80,7 & 256,4\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Phân loại lười với MDD dùng chung giảm 18\% số lần phân loại và 9\% số MDD, nhưng gần như không làm giảm runtime. Sau khi đã kế thừa bảng xung đột, việc phân loại chỉ còn chiếm một phần nhỏ. Mỗi nút con cũng vẫn phải dựng MDD cho tác tử vừa đổi đường, và phần này không thể tránh được bằng cách chia sẻ. Dù vậy, kết quả cho thấy ô nhớ dùng chung đã khắc phục được nhược điểm của cách dừng sớm ở Mục~\ref{sec:tv3-early}, vì số MDD giảm thay vì tăng.
+
+\begin{figure}[!htb]
+\centering\includegraphics[width=\linewidth]{tv3_ext_steps.pdf}
+\caption{Tổng runtime theo từng bước khi bật lần lượt các kỹ thuật của phần mở rộng}
+\label{fig:tv3-extsteps}
+\end{figure}
 
 \subsection{Mô phỏng một lời giải}
 \label{sec:tv3-demo}

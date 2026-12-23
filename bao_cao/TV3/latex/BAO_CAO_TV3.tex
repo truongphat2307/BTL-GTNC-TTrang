@@ -22,7 +22,9 @@
 \section*{Tóm tắt}
 Conflict-Based Search (CBS) giải tối ưu bài toán Multi-Agent Path Finding bằng cách tách dần các xung đột giữa đường đi của các tác tử. Khi một nút có nhiều xung đột, thứ tự tách không ảnh hưởng đến tính tối ưu nhưng quyết định kích thước cây ràng buộc. Báo cáo trình bày cách phát hiện xung đột và ba chính sách chọn xung đột là First, Earliest và Cardinal-first. Với Cardinal-first, điều kiện phân loại xung đột bằng Multi-valued Decision Diagram được chứng minh cho mô hình trong đó tác tử vẫn chiếm ô đích sau khi dừng. Ba chính sách được so sánh trên 450 instance từ ba bản đồ của MovingAI với giới hạn 60 giây. Cardinal-first giải được 349 instance, trong khi First và Earliest mỗi chính sách giải được 239. Trên 225 instance mà cả ba chính sách đều giải được, Cardinal-first giảm số nút phải mở rộng 24 lần so với First và 37 lần so với Earliest.
 
-\textbf{Từ khóa.} MAPF, CBS, chọn xung đột, MDD, cardinal, MovingAI.
+Phần mở rộng của báo cáo là cách chọn xung đột tăng dần cho Cardinal-first. Nút con kế thừa bảng xung đột của nút cha và dùng chung các MDD đã dựng, nhờ đó số cặp tác tử phải dò ở mỗi nút giảm từ $k(k-1)/2$ xuống $k-1$. Báo cáo chứng minh rằng cây ràng buộc không thay đổi. Trong lần đo xen kẽ hai bản trên cùng 450 instance, tổng runtime giảm 2,1 lần trên các instance cùng giải được, riêng bản đồ kho giảm 3,4 lần, và số instance giải được tăng từ 356 lên 364.
+
+\textbf{Từ khóa.} MAPF, CBS, chọn xung đột, MDD, cardinal, chọn xung đột tăng dần, MovingAI.
 
 \clearpage
 \tableofcontents
@@ -32,6 +34,8 @@ Conflict-Based Search (CBS) giải tối ưu bài toán Multi-Agent Path Finding
 Multi-Agent Path Finding (MAPF) yêu cầu tìm đường cho nhiều tác tử cùng di chuyển trên một đồ thị mà không va chạm nhau \cite{stern}. Bài toán xuất hiện trong điều phối robot kho hàng, xe tự hành và trò chơi điện tử. Conflict-Based Search (CBS) là một thuật toán giải tối ưu bài toán này \cite{cbs}. Thuật toán tìm đường riêng cho từng tác tử, sau đó sửa dần các xung đột bằng cách thêm ràng buộc.
 
 Ở mỗi bước, CBS chọn một xung đột và tạo hai nút con. Thuật toán gốc không quy định nên chọn xung đột nào. Đề bài nêu ưu tiên xung đột là một trong các kỹ thuật thiết kế cần phân tích, và đây là nội dung chính của phần báo cáo này. Các phần tiếp theo lần lượt trình bày mô hình và độ khó của bài toán, cách phát hiện và chọn xung đột, độ phức tạp và cài đặt, phương pháp thực nghiệm, kết quả, thảo luận và kết luận.
+
+Ngoài phần so sánh các chính sách, báo cáo có một phần mở rộng về cách chọn xung đột tăng dần. Phần này xuất phát từ kết quả đo cho thấy Cardinal-first dành hơn 60\% runtime cho bước chọn xung đột. Thiết kế và chứng minh nằm ở Mục~\ref{sec:tv3-incr}, chi phí và cài đặt ở Mục~\ref{sec:tv3-incrcost}, thiết lập thí nghiệm ở Mục~\ref{sec:tv3-incrsetup} và kết quả ở Mục~\ref{sec:tv3-incrresults}. Tiêu đề của các mục này bắt đầu bằng ``Mở rộng''.
 
 Tài liệu gồm các phần do TV3 viết cho báo cáo chung của nhóm. Lõi CBS, ECBS và các công cụ kiểm chứng nghiệm được trình bày trong phần của các thành viên khác, nên ở đây chỉ nhắc lại những khái niệm cần thiết.
 

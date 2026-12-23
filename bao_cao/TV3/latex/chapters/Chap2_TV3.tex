@@ -11,9 +11,10 @@ Các phép rút gọn trên sử dụng những đồ thị được dựng riê
 \label{sec:tv3-related}
 Trong CBS gốc, khi một nút có nhiều xung đột, thuật toán được phép chọn bất kỳ xung đột nào để tách \cite{cbs}. Lựa chọn này không ảnh hưởng đến tính tối ưu nhưng ảnh hưởng lớn đến kích thước cây ràng buộc. ICBS là công trình đầu tiên khai thác điểm này một cách có hệ thống \cite{icbs}. Thuật toán chia xung đột thành ba loại cardinal, semi-cardinal và non-cardinal theo số nút con có chi phí tăng, sau đó ưu tiên tách xung đột cardinal. Để phân loại, ICBS dùng cấu trúc Multi-valued Decision Diagram (MDD), vốn được giới thiệu trong thuật toán ICTS \cite{icts}.
 
-Phần này của báo cáo kế thừa cách phân loại của ICBS và tập trung vào ba việc. Thứ nhất, ba chính sách chọn xung đột được cài đặt trong cùng một khung CBS để chỉ khác nhau ở đúng bước chọn. Thứ hai, điều kiện nhận biết xung đột cardinal được phát biểu và chứng minh lại cho mô hình trong đó tác tử tiếp tục chiếm ô đích sau khi dừng. Thứ ba, hiệu quả của các chính sách được đo trên benchmark chuẩn và được đánh giá bằng kiểm định thống kê. Thực nghiệm được thiết kế để trả lời ba câu hỏi sau:
+Phần này của báo cáo kế thừa cách phân loại của ICBS và tập trung vào bốn việc. Thứ nhất, ba chính sách chọn xung đột được cài đặt trong cùng một khung CBS để chỉ khác nhau ở đúng bước chọn. Thứ hai, điều kiện nhận biết xung đột cardinal được phát biểu và chứng minh lại cho mô hình trong đó tác tử tiếp tục chiếm ô đích sau khi dừng. Thứ ba, hiệu quả của các chính sách được đo trên benchmark chuẩn và được đánh giá bằng kiểm định thống kê. Thứ tư, phần mở rộng giảm chi phí của Cardinal-first bằng cách chọn xung đột tăng dần, trong đó nút con sử dụng lại kết quả của nút cha. Thực nghiệm được thiết kế để trả lời bốn câu hỏi sau:
 \begin{enumerate}
 \item Cardinal-first có giải được nhiều instance hơn First và Earliest trong cùng giới hạn thời gian hay không?
 \item Chọn xung đột xảy ra sớm nhất có tốt hơn chọn theo thứ tự cặp tác tử hay không?
 \item Chi phí dựng MDD có được bù lại nhờ cây ràng buộc nhỏ hơn hay không?
+\item Cách chọn tăng dần giảm được bao nhiêu runtime khi cây ràng buộc được giữ nguyên?
 \end{enumerate}

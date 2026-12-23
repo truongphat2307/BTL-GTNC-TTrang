@@ -26,7 +26,7 @@ First và Earliest có cùng cận xấu nhất nhưng thường dừng sớm, v
 Như vậy, mỗi nút của Cardinal-first tốn nhiều thời gian hơn nút của hai chính sách còn lại. Chính sách này chỉ có lợi khi số nút giảm đủ nhiều để bù phần chi phí đó. Điều này được kiểm tra bằng thực nghiệm ở Mục~\ref{sec:tv3-tree} và Mục~\ref{sec:tv3-cost}.
 
 \paragraph{Dừng sớm khi phân loại.}
-Khi các xung đột được xét theo thứ tự $(t,i,j)$, xung đột cardinal đầu tiên gặp được cũng là xung đột mà Cardinal-first sẽ chọn. Vì vậy, có thể dừng ngay tại đó mà không cần phân loại các xung đột còn lại. Cách làm này không thay đổi cây ràng buộc nhưng có một mặt trái. MDD của những tác tử chưa được xét sẽ không được dựng ở nút cha, và nếu cần đến, cả hai nút con phải dựng riêng. Do đó số lần phân loại giảm nhưng số MDD có thể tăng. Mục~\ref{sec:tv3-early} trình bày kết quả so sánh hai cách.
+Khi các xung đột được xét theo thứ tự $(t,i,j)$, xung đột cardinal đầu tiên gặp được cũng là xung đột mà Cardinal-first sẽ chọn. Vì vậy, có thể dừng ngay tại đó mà không cần phân loại các xung đột còn lại. Cách làm này không thay đổi cây ràng buộc nhưng có một mặt trái. MDD của những tác tử chưa được xét sẽ không được dựng ở nút cha, và nếu cần đến, cả hai nút con phải dựng riêng. Do đó số lần phân loại giảm nhưng số MDD có thể tăng. Phần mở rộng ở Mục~\ref{sec:tv3-incr} khắc phục nhược điểm này bằng các ô MDD dùng chung. Mục~\ref{sec:tv3-early} trình bày kết quả so sánh hai cách.
 
 \subsection{Cài đặt và kiểm thử phần chọn xung đột}
 \label{sec:tv3-impl}
@@ -42,10 +42,35 @@ Bảng~\ref{tab:tv3-tests} tóm tắt các bộ kiểm thử. Bộ đối chiế
 \toprule
 Bộ kiểm thử & Nội dung & Kết quả\\
 \midrule
-\texttt{test\_conflict} & Hai loại xung đột, đi nối đuôi, tác tử đã dừng ở đích, ba chính sách, MDD, phân loại, so sánh phân loại hết và dừng sớm & 1.842 phép kiểm tra đều đạt\\
-\texttt{test\_cbs\_oracle} & 400 instance ngẫu nhiên từ $3\times3$ đến $5\times5$ với hai hoặc ba tác tử, đối chiếu cả ba chính sách với Dijkstra & {\raggedright 332 instance có lời giải, 68 vô nghiệm; không có kết quả sai, một instance hết thời gian\par}\\
+\texttt{test\_conflict} & Hai loại xung đột, đi nối đuôi, tác tử đã dừng ở đích, ba chính sách, MDD, phân loại, dừng sớm và bảng xung đột kế thừa & 16.247 phép kiểm tra đều đạt\\
+\texttt{test\_cbs\_oracle} & 400 instance ngẫu nhiên từ $3\times3$ đến $5\times5$ với hai hoặc ba tác tử, đối chiếu cả ba chính sách với Dijkstra và ba mức mở rộng với bản gốc & {\raggedright 332 instance có lời giải, 68 vô nghiệm; không có kết quả sai, một instance hết thời gian; 993 lần chạy bản mở rộng đều trùng bản gốc\par}\\
 \texttt{test\_tools} & Đọc dữ liệu, sinh manifest, chạy tiếp khi bị ngắt, xử lý timeout và lỗi & 10 kiểm thử đều đạt\\
 Dữ liệu MovingAI & Đọc 33 bản đồ và 1.650 file scenario & Không có lỗi\\
 \bottomrule
 \end{tabular}
 \end{table}
+
+\subsection{Mở rộng: chi phí và cài đặt của cách chọn tăng dần}
+\label{sec:tv3-incrcost}
+Bảng~\ref{tab:tv3-incrcost} so sánh chi phí tại một nút con trước và sau khi mở rộng, trong đó $m$ là số xung đột của nút. Thay đổi quan trọng nhất là chi phí dò xung đột giảm từ bậc hai xuống bậc một theo số tác tử. Theo Bổ đề~\ref{lem:tv3-incr}, số MDD phải dựng tính trung bình không quá một cho mỗi nút con, chưa kể $k$ MDD ở nút gốc.
+
+\begin{table}[!htb]
+\centering\small\setlength{\belowcaptionskip}{5pt}
+\caption{Chi phí xấu nhất tại một nút con của Cardinal-first trước và sau khi mở rộng}
+\label{tab:tv3-incrcost}
+\begin{tabular}{lll}
+\toprule
+Công việc & Bản gốc & Bản mở rộng\\
+\midrule
+Số cặp tác tử phải dò & $k(k-1)/2$ & $k-1$\\
+Dò và sắp xếp xung đột & $O(k^2H)$ & $O(kH+m\log m)$\\
+Phân loại & mọi xung đột & đến xung đột cardinal đầu tiên\\
+Tính $d(\cdot,g_i)$ khi dựng MDD & $O(|V|)$ mỗi MDD & đã có sẵn\\
+Bộ nhớ thêm cho bảng xung đột & không lưu & $O(m)$ mỗi nút đã mở rộng\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Đổi lại, chương trình phải lưu bảng xung đột của những nút đã mở rộng. Bảng của nút con chỉ được tạo khi nút con được lấy khỏi OPEN, và bảng của nút cha được giải phóng ngay sau khi các nút con của nó đã được mở rộng. Vì vậy, các nút còn nằm trong OPEN không tốn thêm bộ nhớ cho bảng.
+
+Phần mở rộng được cài đặt trong lớp \texttt{ConflictTable} của thư viện \texttt{mapf\_conflict}. Chương trình \texttt{cbs\_tv3} có tùy chọn \texttt{-{}-cardinal-ext} với bốn mức \texttt{none}, \texttt{inc}, \texttt{lazy} và \texttt{all}, lần lượt bật thêm từng kỹ thuật để đo riêng. Mức mặc định là \texttt{none}, nên các kết quả so sánh ba chính sách không bị ảnh hưởng. Kiểm thử đơn vị đi dọc các nhánh CT ngẫu nhiên và so bảng kế thừa với bảng dò lại từ đầu sau mỗi bước.

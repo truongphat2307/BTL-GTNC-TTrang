@@ -41,3 +41,9 @@ Mỗi cấu hình được giới hạn 60 giây, tổng cộng 1.350 lần ch�
 
 \paragraph{Phương pháp thống kê.}
 Các mức tác tử của cùng một scenario không độc lập với nhau, vì instance có 30 tác tử chứa toàn bộ instance có 25 tác tử. Nếu coi 450 instance là 450 mẫu độc lập, giá trị $p$ sẽ nhỏ hơn thực tế. Vì vậy, đơn vị so sánh chính là scenario, gồm 75 scenario trên ba bản đồ. Với mỗi cặp chính sách, kiểm định Wilcoxon ghép cặp được áp dụng cho số mức tác tử giải được của từng scenario và cho tổng số nút CT trên những mức mà cả hai chính sách cùng giải được. Ngoài ra, ở từng mức tác tử của mỗi bản đồ, 25 scenario là độc lập nên tỷ lệ giải được được so sánh bằng kiểm định McNemar chính xác. Các giá trị $p$ được hiệu chỉnh bằng phương pháp Holm.
+
+\subsection{Mở rộng: thiết lập đo cách chọn tăng dần}
+\label{sec:tv3-incrsetup}
+Phần mở rộng được đo trên cùng 450 instance với cùng giới hạn 60 giây và ba tiến trình song song. Do runtime phụ thuộc vào trạng thái của máy, bản gốc được chạy lại xen kẽ với bản mở rộng trên từng instance thay vì dùng lại số liệu cũ. Thí nghiệm gồm hai phần. Phần thứ nhất so sánh bản gốc với bản bật đủ ba kỹ thuật trên toàn bộ 450 instance. Phần thứ hai đo riêng từng kỹ thuật bằng cách chạy cả bốn mức trên những instance mà hai cấu hình ở phần thứ nhất cùng giải được. Trong lần chạy đầu, máy chuyển sang dùng pin khi đo nhóm cuối của bản đồ kho, làm runtime tăng khoảng ba lần. Cả hai cấu hình của 33 instance trong nhóm này được đo lại khi máy cắm nguồn, và toàn bộ phần thứ hai cũng được chạy khi máy cắm nguồn.
+
+Theo Bổ đề~\ref{lem:tv3-incr}, hai bản phải có cùng SOC và cùng số nút trên mọi instance cùng giải được. Script phân tích kiểm tra điều kiện này trước khi tính runtime và báo lỗi nếu có sai khác. Runtime được so sánh bằng kiểm định Wilcoxon ghép cặp theo scenario và hiệu chỉnh Holm như ở Mục~\ref{sec:tv3-setup}.

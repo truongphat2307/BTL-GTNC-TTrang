@@ -141,3 +141,55 @@ Trường hợp $t>c$ trong Bổ đề~\ref{lem:tv3-forced} xuất phát từ qu
 \end{figure}
 
 Bổ đề~\ref{lem:tv3-forced} yêu cầu đường đi hiện tại phải tối ưu. Điều kiện này luôn đúng trong CBS, nhưng không còn đúng trong ECBS vì low-level search của ECBS có thể trả về đường dài hơn đường ngắn nhất. Do đó, không thể áp dụng nguyên phép phân loại này cho ECBS.
+
+\subsection{Mở rộng: chọn xung đột tăng dần}
+\label{sec:tv3-incr}
+Cách cài đặt ở trên xử lý mỗi nút CT độc lập với nút cha. Chương trình dò lại mọi cặp tác tử, phân loại lại mọi xung đột và dựng riêng những MDD còn thiếu. Phần lớn công việc này bị lặp, vì nút con chỉ khác nút cha ở đường đi và ràng buộc của đúng một tác tử $a$. Phần mở rộng này khai thác nhận xét trên để giảm chi phí mỗi nút mà không làm thay đổi cây ràng buộc. Phần mở rộng gồm ba kỹ thuật:
+\begin{enumerate}
+\item \textbf{Kế thừa bảng xung đột.} Mỗi nút đã mở rộng lưu một bảng xung đột sắp theo $(t,i,j)$, kèm loại của từng xung đột nếu đã biết. Nút con giữ lại các xung đột không chứa $a$ và chỉ dò lại $k-1$ cặp có $a$ (Hình~\ref{fig:tv3-inherit}a).
+\item \textbf{Phân loại lười với MDD dùng chung.} Chương trình phân loại theo thứ tự của bảng và dừng ở xung đột cardinal đầu tiên. Mỗi MDD nằm trong một ô nhớ gắn với một tác tử và tập ràng buộc của tác tử đó. Mọi nút có cùng cặp này trỏ đến cùng một ô, nên một MDD chưa có ở nút cha chỉ phải dựng một lần cho cả hai nhánh con (Hình~\ref{fig:tv3-inherit}b).
+\item \textbf{Dùng lại khoảng cách tĩnh.} Bảng $d(\cdot,g_i)$ trong Thuật toán~\ref{alg:tv3-mdd} chính là heuristic của low-level search, nên không cần chạy lại BFS mỗi khi dựng MDD.
+\end{enumerate}
+
+Kế thừa xung đột và lưu MDD theo tập ràng buộc đã xuất hiện trong mã nguồn CBSH2-RTC \cite{cbsh2code}. Đóng góp của phần này là đưa các kỹ thuật trên vào thư viện chọn xung đột của nhóm, kết hợp với phân loại lười, chứng minh rằng kết quả chọn không đổi và đo riêng tác dụng của từng kỹ thuật. Thuật toán~\ref{alg:tv3-incr} trình bày bước chọn xung đột sau khi mở rộng.
+
+\begin{figure}[!htb]
+\centering\includegraphics[width=\linewidth]{tv3_inherit.pdf}
+\caption{Phần công việc được kế thừa khi tác tử $a$ đổi đường. (a) Với 8 tác tử và $a=a_4$, chỉ 7 trong 28 cặp phải dò lại. (b) Các ô MDD của một nút cha và hai nút con với 5 tác tử. Nút con chỉ có một ô mới, các ô còn lại trỏ về ô của nút cha.}
+\label{fig:tv3-inherit}
+\end{figure}
+
+\begin{algorithm}[!htb]
+\caption{Chọn xung đột tăng dần tại nút $N$}
+\label{alg:tv3-incr}
+\KwIn{Các đường đi của $N$, bảng $B'$ của nút cha và tác tử $a$ vừa đổi đường}
+\KwOut{Xung đột được chọn và bảng $B$ của $N$}
+$B\leftarrow$ các xung đột của $B'$ không chứa $a$, giữ nguyên loại đã biết\;
+\ForEach{tác tử $j\ne a$}{
+  thêm vào $B$ mọi xung đột giữa $a$ và $j$, đánh dấu chưa phân loại\;
+}
+Sắp $B$ theo $(t,i,j)$\;
+\ForEach{xung đột $x\in B$ theo thứ tự}{
+  \If{$x$ chưa phân loại}{
+    dựng MDD của hai tác tử trong $x$ nếu ô tương ứng còn trống\;
+    ghi loại của $x$ vào $B$ theo Bổ đề~\ref{lem:tv3-forced}\;
+  }
+  \lIf{$x$ là cardinal}{\Return $x$}
+}
+\Return xung đột semi-cardinal đầu tiên của $B$, nếu không có thì xung đột đầu tiên của $B$\;
+\end{algorithm}
+
+\FloatBarrier
+\begin{lemma}
+\label{lem:tv3-incr}
+Với cùng một instance, CBS dùng Thuật toán~\ref{alg:tv3-incr} và CBS dùng Cardinal-first ở Thuật toán~\ref{alg:tv3-select} mở rộng cùng một dãy nút CT. Tổng số MDD phải dựng không vượt quá $k$ cộng với số nút con được sinh ra.
+\end{lemma}
+\begin{proof}
+Trước hết, bảng $B$ chứa đúng các xung đột của $N$ và mọi loại đã ghi đều đúng. Điều này hiển nhiên ở nút gốc, nơi mọi cặp được dò từ đầu. Xét một nút con. Xung đột giữa $i$ và $j$ chỉ phụ thuộc vào hai đường $p_i,p_j$. Theo Bổ đề~\ref{lem:tv3-forced}, loại của xung đột chỉ phụ thuộc vào chi phí và tập ràng buộc của $i$ và $j$. Nếu $i,j\ne a$ thì các đại lượng này giống nút cha, nên cả xung đột và loại đều được giữ nguyên. Các xung đột có $a$ được dò lại toàn bộ.
+
+Cardinal-first chọn xung đột có khóa $(r,t,i,j)$ nhỏ nhất. Vì $B$ được sắp theo $(t,i,j)$, xung đột cardinal đầu tiên trong $B$ có khóa nhỏ nhất, và việc dừng tại đó không làm thay đổi kết quả. Nếu không có xung đột cardinal, toàn bộ $B$ đã được phân loại nên kết quả cũng trùng. Do đó, hai thuật toán tách mỗi nút theo cùng một xung đột và sinh ra các nút con giống nhau. Low-level search và quy tắc sắp xếp OPEN là tất định, nên bằng quy nạp theo số nút đã mở rộng, hai dãy nút trùng nhau.
+
+Nút gốc tạo $k$ ô MDD và mỗi nút con chỉ tạo thêm một ô cho tác tử $a$. Mỗi ô được điền tối đa một lần, từ đó suy ra cận về số MDD.
+\end{proof}
+
+Bổ đề~\ref{lem:tv3-incr} có hai hệ quả. Tính tối ưu của CBS được giữ nguyên, và phần mở rộng có thể được kiểm chứng chặt chẽ bằng cách so sánh số nút, vì mọi sai khác đều là lỗi cài đặt. So với cách dừng sớm đơn giản, cận về số MDD cho thấy ô nhớ dùng chung loại bỏ được việc dựng trùng ở hai nút con.
